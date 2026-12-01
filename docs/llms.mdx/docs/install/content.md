@@ -110,7 +110,9 @@ Your Music, TV and Photos libraries are always skipped, even with Full Disk Acce
 
 ## Updating [#updating]
 
-Download the new release and replace the old app in Applications. Because each build is signed separately, macOS may ask you to repeat **Open Anyway**, you may need to switch Full Disk Access off and on again, and the [helper](/docs/system#after-updating-reclaim), if you use it, asks to be paired again.
+With **Check for updates weekly** on (Settings › General), Reclaim tells you when a new version is out and shows what's new; you can also choose **Reclaim › Check for Updates…** at any time. The quickest way to update is the [Terminal command](#install-from-terminal) above.
+
+Or download the new release and replace the old app in Applications. Because each build is signed separately, macOS may ask you to repeat **Open Anyway**, you may need to switch Full Disk Access off and on again, and the [helper](/docs/system#after-updating-reclaim), if you use it, asks to be paired again.
 
 ## Uninstalling [#uninstalling]
 

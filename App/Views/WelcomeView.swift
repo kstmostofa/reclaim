@@ -16,7 +16,7 @@ struct WelcomeView: View {
                     .frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Welcome to Reclaim").font(.title2.weight(.bold))
-                    Text("Before your first scan, two things to know.").foregroundStyle(.secondary)
+                    Text("Before your first scan, three things to know.").foregroundStyle(.secondary)
                 }
             }
 
@@ -27,6 +27,11 @@ struct WelcomeView: View {
 
             point(icon: "lock.shield", tint: .orange, title: "Full Disk Access lets Reclaim see everything",
                   text: "Without it, scans skip Desktop, Documents, Downloads and other apps' data. You can turn it on now or later from the Overview.")
+
+            point(icon: "arrow.down.circle", tint: .blue, title: "Updates are up to you",
+                  text: "Reclaim never uses the network unless you allow it. Turn this on to hear about new versions; once a week it asks GitHub for the latest release, and nothing else is sent.")
+            Toggle("Check for updates weekly", isOn: $settings.checkForUpdates)
+                .padding(.leading, 46)
 
             HStack {
                 if !model.hasFullDiskAccess {

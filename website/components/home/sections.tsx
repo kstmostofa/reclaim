@@ -59,10 +59,10 @@ function CountUp({ to, suffix = '' }: { to: number; suffix?: string }) {
 
 export function Figures() {
   const items = [
-    { to: 42, label: 'places it knows to look' },
+    { to: 90, suffix: '+', label: 'places it knows to look' },
     { to: 1, suffix: ' min', label: 'to scan an entire Mac' },
     { to: 3, label: 'safety levels, only Safe pre-ticked' },
-    { to: 0, label: 'network requests, ever' },
+    { to: 0, label: 'accounts, ads or analytics' },
   ];
   return (
     <section className="mx-auto max-w-6xl px-6 py-24 md:py-32">
@@ -246,7 +246,7 @@ export function Features() {
           System folders, your home folder and folders like Documents are never deleted as a whole, through symlinks or .. tricks.
         </Card>
         <Card className="md:col-span-3" icon={EyeOff} title="Private by design" href={repoUrl} linkText="Read the source" delay={0.08}>
-          No account, no analytics, no network access. Your file list stays on your Mac, and the source is on GitHub for anyone to read.
+          No account, no analytics, and no network access unless you turn on update checks. Your file list stays on your Mac, and the source is on GitHub for anyone to read.
         </Card>
       </div>
     </section>

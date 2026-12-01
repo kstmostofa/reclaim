@@ -7,8 +7,11 @@
 - **Your own rules** in Settings › Rules: a name, a path pattern and a level, with a live path tester, reordering, and import and export as JSON.
 - **More rules:** Swift package `.build`, Maven `target`, Angular `.angular`, Unity `Library`, Terraform `.terraform`; npx, Yarn Berry, Bun, Deno, uv, Poetry, Cargo git, SwiftPM, Maven, Conda, Puppeteer and Cypress caches; Hugging Face and Ollama models; VS Code, Cursor, Windsurf and VSCodium caches; Gradle daemon logs; watchOS, tvOS and visionOS device support, Android system images and tools cache, FVM Flutter versions and Xcode archives.
 
+- **Update check**, off by default: turn on Check for updates weekly in Settings › General, on the welcome screen, or when asked once after updating. A new version shows at the foot of the sidebar with its release notes, a Download button and the Terminal command. Reclaim › Check for Updates… checks at any time. Only the release lookup goes to GitHub; nothing about you or your disk is sent.
+
 ### Changed
-- Sizes read "0 KB" instead of "Zero KB".
+- Sizes read "0 bytes" instead of "Zero KB".
+- 90+ places it knows to look, up from 42.
 
 ## 1.0.0
 

@@ -71,6 +71,21 @@ final class AppModel {
     @ObservationIgnored private let scheduler = ScanScheduler()
     @ObservationIgnored private var lowSpace = LowSpaceAlert(threshold: 0)
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
+    @ObservationIgnored private var updateTask: Task<Void, Never>?
+    @ObservationIgnored private let updater = UpdateChecker()
+
+    enum UpdateState: Equatable {
+        case idle
+        case checking
+        case upToDate
+        case available(ReleaseInfo)
+        case failed(String)
+    }
+
+    private(set) var updateState = UpdateState.idle
+    private(set) var lastUpdateCheck = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date
+    /// The update sheet: what a check found, or that it is still checking.
+    var showUpdateSheet = false
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -174,6 +189,59 @@ final class AppModel {
                 try? await Task.sleep(for: .seconds(300))
             }
         }
+        updateTask = Task {
+            while !Task.isCancelled {
+                if settings.checkForUpdates && Date().timeIntervalSince(lastUpdateCheck ?? .distantPast) > 7 * 24 * 3600 {
+                    checkForUpdates(userInitiated: false)
+                }
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
+    }
+
+    // MARK: Updates
+
+    static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+    }
+
+    var availableUpdate: ReleaseInfo? {
+        if case .available(let release) = updateState { release } else { nil }
+    }
+
+    /// Asks GitHub for the latest release. A check the user started opens the update sheet whatever it finds;
+    /// a scheduled one stays quiet unless there is a version the user hasn't skipped.
+    func checkForUpdates(userInitiated: Bool) {
+        if userInitiated { showUpdateSheet = true }
+        guard updateState != .checking else { return }
+        let previous = updateState
+        updateState = .checking
+        let updater = updater
+        Task {
+            do {
+                let release = try await updater.latest()
+                lastUpdateCheck = Date()
+                UserDefaults.standard.set(lastUpdateCheck, forKey: "lastUpdateCheck")
+                if release.isNewer(than: Self.currentVersion) && (userInitiated || release.version != settings.skippedVersion) {
+                    updateState = .available(release)
+                    if !userInitiated {
+                        Notifier.post(title: "Reclaim \(release.version) is available",
+                                      body: "Open Reclaim to see what's new and download it.")
+                    }
+                } else {
+                    updateState = .upToDate
+                }
+            } catch {
+                // A failed scheduled check keeps what was known before and tries again in an hour.
+                updateState = userInitiated ? .failed(error.localizedDescription) : previous
+            }
+        }
+    }
+
+    func skip(_ release: ReleaseInfo) {
+        settings.skippedVersion = release.version
+        updateState = .upToDate
+        showUpdateSheet = false
     }
 
     /// A scan started by the schedule. By default it only notifies; with auto-clean on, it deletes Safe items
@@ -577,9 +645,17 @@ final class AppModel {
 }
 
 enum Format {
+    /// Formatters are safe to use from any thread once configured.
+    nonisolated(unsafe) private static let sizeFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        // "0 KB", not "Zero KB".
+        formatter.allowsNonnumericFormatting = false
+        return formatter
+    }()
+
     static func size(_ bytes: Int64) -> String {
-        // spellsOutZero: false gives "0 KB", not "Zero KB".
-        bytes.formatted(.byteCount(style: .file, spellsOutZero: false))
+        sizeFormatter.string(fromByteCount: bytes)
     }
 
     static func count(_ n: Int) -> String {

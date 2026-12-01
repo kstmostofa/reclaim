@@ -71,6 +71,12 @@ final class AppSettings {
     var lowSpaceThresholdGB: Int { didSet { defaults.set(lowSpaceThresholdGB, forKey: "lowSpaceThresholdGB") } }
     /// Duplicates compares files of at least this many megabytes.
     var duplicateMinimumMB: Int { didSet { defaults.set(duplicateMinimumMB, forKey: "duplicateMinimumMB") } }
+    /// Off until the user turns it on: the only time Reclaim uses the network.
+    var checkForUpdates: Bool { didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") } }
+    /// True once the user has been asked about update checks, on the welcome screen or after updating.
+    var updatePromptShown: Bool { didSet { defaults.set(updatePromptShown, forKey: "updatePromptShown") } }
+    /// A release the user chose to skip; scheduled checks don't mention it again.
+    var skippedVersion: String? { didSet { defaults.set(skippedVersion, forKey: "skippedVersion") } }
     /// The user's own rules, checked before the built-in ones. Kept by Restore Default Settings.
     var customRules: [CustomRule] {
         didSet { defaults.set(try? JSONEncoder().encode(customRules), forKey: "customRules") }
@@ -92,6 +98,9 @@ final class AppSettings {
         autoClean = defaults.bool(forKey: "autoClean")
         lowSpaceWarning = defaults.object(forKey: "lowSpaceWarning") as? Bool ?? true
         lowSpaceThresholdGB = defaults.object(forKey: "lowSpaceThresholdGB") as? Int ?? 10
+        checkForUpdates = defaults.bool(forKey: "checkForUpdates")
+        updatePromptShown = defaults.bool(forKey: "updatePromptShown")
+        skippedVersion = defaults.string(forKey: "skippedVersion")
         customRules = defaults.data(forKey: "customRules").flatMap { try? JSONDecoder().decode([CustomRule].self, from: $0) } ?? []
     }
 
@@ -117,7 +126,7 @@ final class AppSettings {
     func resetToDefaults() {
         for key in ["accent", "customAccentHex", "appearance", "moveToTrash", "preselectSafe", "scanScope",
                     "excludedFolders", "largeFileThresholdMB", "downloadsAgeDays", "duplicateMinimumMB", "showMenuBar", "schedule", "autoClean",
-                    "lowSpaceWarning", "lowSpaceThresholdGB"] {
+                    "lowSpaceWarning", "lowSpaceThresholdGB", "checkForUpdates", "skippedVersion"] {
             defaults.removeObject(forKey: key)
         }
         let fresh = AppSettings()
@@ -136,6 +145,8 @@ final class AppSettings {
         autoClean = fresh.autoClean
         lowSpaceWarning = fresh.lowSpaceWarning
         lowSpaceThresholdGB = fresh.lowSpaceThresholdGB
+        checkForUpdates = fresh.checkForUpdates
+        skippedVersion = fresh.skippedVersion
     }
 }
 

@@ -18,7 +18,7 @@ Developer Macs fill up quietly: `.next` and DerivedData folders, `node_modules` 
 - **Three safety levels.** <Level of="safe" /> items rebuild themselves and are ticked for you. <Level of="rebuild" /> and <Level of="personal" /> items wait for your decision.
 - **No nagging.** Tick, click, done, with a summary of anything that could not be removed.
 - **Hard limits.** System folders, your home folder and folders like Documents are never deleted as a whole, however the path is written.
-- **Private.** No account, no analytics, no network access. The source is on GitHub.
+- **Private.** No account, no analytics, and no network access unless you turn on update checks. The source is on GitHub.
 
 ## Requirements [#requirements]
 

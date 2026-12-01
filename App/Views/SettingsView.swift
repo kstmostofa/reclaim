@@ -30,6 +30,12 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(AppModel.self) private var model
+
+    private var lastChecked: String {
+        guard let date = model.lastUpdateCheck else { return "Never checked" }
+        return "Last checked \(date.formatted(.relative(presentation: .named)))"
+    }
 
     var body: some View {
         @Bindable var settings = settings
@@ -44,6 +50,21 @@ private struct GeneralSettings: View {
                 Toggle("Tick Safe items after each scan", isOn: $settings.preselectSafe)
             } footer: {
                 Text("Safe items rebuild themselves, such as build caches and app caches. Rebuild and Personal items are never ticked for you.")
+                    .settingsFootnote()
+            }
+            Section {
+                Toggle("Check for updates weekly", isOn: $settings.checkForUpdates)
+                LabeledContent {
+                    Button("Check Now") { model.checkForUpdates(userInitiated: true) }
+                        .disabled(model.updateState == .checking)
+                } label: {
+                    Text("Reclaim \(AppModel.currentVersion)")
+                    Text(lastChecked).settingsFootnote()
+                }
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text("The only time Reclaim uses the network. It asks GitHub for the latest release; nothing about you or your disk is sent.")
                     .settingsFootnote()
             }
             Section {

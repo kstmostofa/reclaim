@@ -25,6 +25,9 @@ struct ReclaimApp: App {
         }
         .defaultSize(width: 1200, height: 760)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { model.checkForUpdates(userInitiated: true) }
+            }
             CommandGroup(after: .newItem) {
                 Button("Scan") { model.startScan() }
                     .keyboardShortcut("r")
@@ -80,6 +83,8 @@ struct ContentView: View {
     /// The one-time notice about permanent deletion and Full Disk Access.
     @AppStorage("welcomeShown") private var welcomeShown = false
     @State private var showWelcome = false
+    /// Asks people who saw the welcome screen before update checks existed, once.
+    @State private var showUpdatePrompt = false
 
     /// The inspector belongs to the suggestion lists. It is a column of the window rather than of the detail
     /// view, because an inspector inside a split view's detail pushes the whole window sideways as it opens.
@@ -160,7 +165,10 @@ struct ContentView: View {
             InspectorView(item: model.inspected)
                 .inspectorColumnWidth(min: 240, ideal: 280, max: 400)
         }
-        .sheet(isPresented: $showWelcome, onDismiss: { welcomeShown = true }) {
+        .sheet(isPresented: $showWelcome, onDismiss: {
+            welcomeShown = true
+            settings.updatePromptShown = true
+        }) {
             WelcomeView()
                 .environment(model)
                 .environment(settings)
@@ -171,6 +179,22 @@ struct ContentView: View {
             let scripted = UserDefaults.standard.bool(forKey: "autoScan") || UserDefaults.standard.string(forKey: "section") != nil
                 || UserDefaults.standard.string(forKey: "demoDeletion") != nil
             if !welcomeShown && !scripted { showWelcome = true }
+            if welcomeShown && !settings.updatePromptShown && !scripted { showUpdatePrompt = true }
+        }
+        .alert("Check for updates automatically?", isPresented: $showUpdatePrompt) {
+            Button("Check Weekly") {
+                settings.checkForUpdates = true
+                settings.updatePromptShown = true
+                model.checkForUpdates(userInitiated: false)
+            }
+            Button("Not Now", role: .cancel) { settings.updatePromptShown = true }
+        } message: {
+            Text("Once a week Reclaim asks GitHub whether there is a newer release. Nothing about you or your disk is sent. You can change this in Settings › General.")
+        }
+        .sheet(isPresented: Binding(get: { model.showUpdateSheet }, set: { model.showUpdateSheet = $0 })) {
+            UpdateSheet()
+                .environment(model)
+                .tint(settings.accentColor)
         }
         .sheet(isPresented: Binding(get: { model.showDeletionDetails }, set: { model.showDeletionDetails = $0 })) {
             DeletionDetails()
@@ -200,6 +224,8 @@ struct ContentView: View {
                 try? await Task.sleep(for: .seconds(1))
                 model.delete(items)
             }
+            // `-checkUpdatesNow YES` runs an update check at launch and shows its sheet.
+            if UserDefaults.standard.bool(forKey: "checkUpdatesNow") { model.checkForUpdates(userInitiated: true) }
             // `-openSettings YES` opens Settings at launch, for the same reason.
             if UserDefaults.standard.bool(forKey: "openSettings") { openSettings() }
         }
@@ -255,5 +281,6 @@ struct Sidebar: View {
                     .tag(SidebarItem.history)
             }
         }
+        .safeAreaInset(edge: .bottom) { UpdateNotice() }
     }
 }

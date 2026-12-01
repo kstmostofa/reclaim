@@ -206,7 +206,7 @@ The app is not notarized, which requires a paid Apple developer membership. Foll
 
 ### Does Reclaim send anything over the network? [#does-reclaim-send-anything-over-the-network]
 
-No. It has no account, no analytics and no update check. The scan and your file list stay on your Mac. Its only files are its settings and the [deletion history](/docs/guide#history).
+Only if you turn on **Check for updates weekly** (off by default). Then, once a week, Reclaim asks GitHub for the latest release; the request carries nothing about you or your disk. There is no account and no analytics, and the scan and your file list stay on your Mac. Its only files are its settings and the [deletion history](/docs/guide#history).
 
 ## Support [#support]
 
@@ -312,7 +312,7 @@ Developer Macs fill up quietly: `.next` and DerivedData folders, `node_modules` 
 - **Three safety levels.** <Level of="safe" /> items rebuild themselves and are ticked for you. <Level of="rebuild" /> and <Level of="personal" /> items wait for your decision.
 - **No nagging.** Tick, click, done, with a summary of anything that could not be removed.
 - **Hard limits.** System folders, your home folder and folders like Documents are never deleted as a whole, however the path is written.
-- **Private.** No account, no analytics, no network access. The source is on GitHub.
+- **Private.** No account, no analytics, and no network access unless you turn on update checks. The source is on GitHub.
 
 ## Requirements [#requirements]
 
@@ -430,7 +430,9 @@ Your Music, TV and Photos libraries are always skipped, even with Full Disk Acce
 
 ## Updating [#updating]
 
-Download the new release and replace the old app in Applications. Because each build is signed separately, macOS may ask you to repeat **Open Anyway**, you may need to switch Full Disk Access off and on again, and the [helper](/docs/system#after-updating-reclaim), if you use it, asks to be paired again.
+With **Check for updates weekly** on (Settings › General), Reclaim tells you when a new version is out and shows what's new; you can also choose **Reclaim › Check for Updates…** at any time. The quickest way to update is the [Terminal command](#install-from-terminal) above.
+
+Or download the new release and replace the old app in Applications. Because each build is signed separately, macOS may ask you to repeat **Open Anyway**, you may need to switch Full Disk Access off and on again, and the [helper](/docs/system#after-updating-reclaim), if you use it, asks to be paired again.
 
 ## Uninstalling [#uninstalling]
 
@@ -487,7 +489,8 @@ Open Settings with **Reclaim › Settings…** or <kbd>⌘</kbd> <kbd>,</kbd>. C
 | --- | --- | --- |
 | Move to Trash instead of deleting permanently | Ticked items go to the Trash, so you can put them back. Space is freed only when you empty it. Items that need the helper are left alone in this mode. | Off |
 | Tick Safe items after each scan | Safe items are ticked as soon as a scan finishes. Rebuild and Personal items never are. | On |
-| Restore Default Settings | Resets every setting on every tab. | — |
+| Check for updates weekly | Once a week, asks GitHub whether there is a newer release and shows it at the foot of the sidebar. The only time Reclaim uses the network. **Check Now** checks once, whatever this is set to. | Off |
+| Restore Default Settings | Resets every setting on every tab, except your rules. | — |
 
 ## Scanning [#scanning]
 

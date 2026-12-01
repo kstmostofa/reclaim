@@ -93,7 +93,8 @@ final class AppModel {
         let skipPrivate = !hasFullDiskAccess
         options.excludedPaths.formUnion(skipPrivate ? PrivacyAccess.promptingLocations()
                                                     : PrivacyAccess.alwaysPromptingLocations())
-        let scanner = DiskScanner(rules: .defaults(downloadsAgeDays: settings.downloadsAgeDays), options: options)
+        let scanner = DiskScanner(rules: .defaults(custom: settings.customRules, downloadsAgeDays: settings.downloadsAgeDays),
+                                  options: options)
         let root = settings.scanScope.root
         scanTask = Task {
             let poller = Task {

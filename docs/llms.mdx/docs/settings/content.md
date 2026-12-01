@@ -22,6 +22,18 @@ Open Settings with **Reclaim › Settings…** or <kbd>⌘</kbd> <kbd>,</kbd>. C
 
 Scope, the downloads age and excluded folders take effect at the next scan.
 
+## Rules [#rules]
+
+Your own rules for things Reclaim doesn't know about, such as a project's generated folders. Anything that matches is listed under **Your Rules** at the next scan.
+
+- **Add Rule…** asks for a name, a pattern and a level. **Choose…** fills the pattern from a folder, and **Try a path** shows whether a path matches before you save.
+- **Patterns** are matched against the full path: `*` matches within one folder name, `**` across folders, `?` one character, and `~` is your home folder. A pattern that doesn't start with `/` or `~` matches at any depth, so `storage/tenant*` finds every `storage/tenant…` folder.
+- **Levels** work like the built-in ones. Safe items are ticked after each scan and, with scheduled auto-clean on, deleted without asking, so keep Safe for things that rebuild themselves.
+- Your rules are checked before the built-in ones, top to bottom; drag to reorder. Untick a rule to turn it off without deleting it.
+- **More › Export Rules…** saves them as JSON to share or back up; **Import Rules…** adds them back.
+
+Protected folders are never deleted, whatever a rule says. Restore Default Settings keeps your rules.
+
 ## Automation [#automation]
 
 <Screenshot src="settings-automation.png" dark="dark-settings-automation.png" narrow alt="Automation settings: menu bar, open at login, scheduled scans, auto-clean and low-space alerts." />

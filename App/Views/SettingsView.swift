@@ -14,6 +14,9 @@ struct SettingsView: View {
             ScanSettings()
                 .tabItem { Label("Scanning", systemImage: "magnifyingglass") }
                 .tag("scanning")
+            RuleSettings()
+                .tabItem { Label("Rules", systemImage: "slider.horizontal.3") }
+                .tag("rules")
             AutomationSettings()
                 .tabItem { Label("Automation", systemImage: "clock.arrow.circlepath") }
                 .tag("automation")
@@ -258,7 +261,7 @@ private struct Swatch: View {
     }
 }
 
-private extension Text {
+extension Text {
     func settingsFootnote() -> some View {
         font(.caption).foregroundStyle(.secondary)
     }

@@ -71,6 +71,10 @@ final class AppSettings {
     var lowSpaceThresholdGB: Int { didSet { defaults.set(lowSpaceThresholdGB, forKey: "lowSpaceThresholdGB") } }
     /// Duplicates compares files of at least this many megabytes.
     var duplicateMinimumMB: Int { didSet { defaults.set(duplicateMinimumMB, forKey: "duplicateMinimumMB") } }
+    /// The user's own rules, checked before the built-in ones. Kept by Restore Default Settings.
+    var customRules: [CustomRule] {
+        didSet { defaults.set(try? JSONEncoder().encode(customRules), forKey: "customRules") }
+    }
 
     init() {
         accent = Accent(rawValue: defaults.string(forKey: "accent") ?? "") ?? .indigo
@@ -88,6 +92,7 @@ final class AppSettings {
         autoClean = defaults.bool(forKey: "autoClean")
         lowSpaceWarning = defaults.object(forKey: "lowSpaceWarning") as? Bool ?? true
         lowSpaceThresholdGB = defaults.object(forKey: "lowSpaceThresholdGB") as? Int ?? 10
+        customRules = defaults.data(forKey: "customRules").flatMap { try? JSONDecoder().decode([CustomRule].self, from: $0) } ?? []
     }
 
     var accentColor: Color {

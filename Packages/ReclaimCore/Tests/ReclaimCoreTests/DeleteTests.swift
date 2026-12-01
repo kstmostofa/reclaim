@@ -86,6 +86,18 @@ import Testing
         #expect(fx.exists("ro/inner/file.txt"))
     }
 
+    @Test func deletesReadOnlyFoldersInsideTheItem() async throws {
+        let fx = try Fixture()
+        try fx.file("mod/golang.org/x/text@v0.1.0/go.mod")
+        try fx.file("mod/golang.org/x/text@v0.1.0/unicode/tables.go")
+        for folder in ["mod/golang.org/x/text@v0.1.0/unicode", "mod/golang.org/x/text@v0.1.0", "mod/golang.org/x", "mod/golang.org"] {
+            chmod(fx.path(folder), 0o555)
+        }
+        let report = await Deleter().delete([DeletionItem(path: fx.path("mod"), size: 10, title: "m")])
+        #expect(report.failures.isEmpty, "\(report.failures)")
+        #expect(!fx.exists("mod"))
+    }
+
     @Test func deletingASymlinkLeavesTheTarget() async throws {
         let fx = try Fixture()
         try fx.file("real/keep.txt")

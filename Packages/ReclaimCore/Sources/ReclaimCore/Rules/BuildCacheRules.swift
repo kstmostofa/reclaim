@@ -21,6 +21,20 @@ public enum BuildCacheRules {
             named("build.mavenTarget", "Maven build output", "target", markers: ["pom.xml"]),
             named("build.angular", "Angular build cache", ".angular", markers: ["angular.json"]),
             NamedEntryRule(
+                id: "build.unrealCache", title: "Unreal Engine build cache", names: ["Intermediate", "DerivedDataCache"],
+                siblingExtensions: ["uproject"],
+                category: .buildCache, level: .safe,
+                reason: "Intermediate build files and derived data Unreal Engine creates for this project.",
+                consequence: "Recreated the next time the project is built or opened; shaders compile again, which is slow once."
+            ),
+            NamedEntryRule(
+                id: "build.unrealBinaries", title: "Unreal Engine binaries", names: ["Binaries"],
+                siblingExtensions: ["uproject"],
+                category: .buildCache, level: .rebuild,
+                reason: "The project's compiled editor and game modules.",
+                consequence: "Build the project again in Xcode or from the Unreal Editor before opening it."
+            ),
+            NamedEntryRule(
                 id: "build.unityLibrary", title: "Unity project library", names: ["Library"], siblingMarkers: ["ProjectSettings"],
                 category: .buildCache, level: .rebuild,
                 reason: "Unity's imported assets and caches for this project. Your assets and scenes are elsewhere.",

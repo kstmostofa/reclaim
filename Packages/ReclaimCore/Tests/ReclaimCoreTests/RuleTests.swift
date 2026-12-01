@@ -131,6 +131,12 @@ import Testing
         try fx.file("game/Library/ArtifactDB")
         try fx.file("infra/.terraform.lock.hcl")
         try fx.file("infra/.terraform/providers/x")
+        try fx.file("unreal/Shooter.uproject")
+        try fx.file("unreal/Intermediate/Build/x")
+        try fx.file("unreal/DerivedDataCache/x")
+        try fx.file("unreal/Binaries/Mac/x")
+        try fx.file("unreal/Content/Maps/x")
+        try fx.file("notunreal/Intermediate/x")
         try fx.file("infra/terraform.tfstate")
         // Look-alikes.
         try fx.file("plain/target/x")
@@ -138,6 +144,7 @@ import Testing
         try fx.file("plain/Library/x")
         try fx.file("plain/.terraform/x")
         // Home.
+        try fx.file("\(home)/go/pkg/mod/golang.org/x/text@v0.1.0/go.mod")
         try fx.file("\(home)/.npm/_npx/abc/x")
         try fx.file("\(home)/.bun/install/cache/x")
         try fx.file("\(home)/.cache/uv/x")
@@ -164,8 +171,12 @@ import Testing
             "ng/.angular": "build.angular",
             "game/Library": "build.unityLibrary",
             "infra/.terraform": "deps.terraform",
+            "unreal/Intermediate": "build.unrealCache",
+            "unreal/DerivedDataCache": "build.unrealCache",
+            "unreal/Binaries": "build.unrealBinaries",
         ]
         let homeExpected: [String: String] = [
+            "go/pkg/mod": "pm.goModules",
             ".npm/_npx": "pm.npx",
             ".bun/install/cache": "pm.bun",
             ".cache/uv": "pm.uv",

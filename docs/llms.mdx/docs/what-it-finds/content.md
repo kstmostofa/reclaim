@@ -22,6 +22,8 @@ Output your project's tooling recreates on the next build or dev-server start. T
 | Angular build cache | `.angular` beside an `angular.json` | <Level of="safe" /> |
 | Android build intermediates | `build/intermediates`; built APKs in `build/outputs` are kept | <Level of="safe" /> |
 | Xcode DerivedData | each project folder in `~/Library/Developer/Xcode/DerivedData` | <Level of="safe" /> |
+| Unreal Engine build cache | `Intermediate` and `DerivedDataCache` beside a `.uproject` file; shaders compile again once | <Level of="safe" /> |
+| Unreal Engine binaries | `Binaries` beside a `.uproject` file; build the project again | <Level of="rebuild" /> |
 | Unity project library | `Library` beside a `ProjectSettings` folder; Unity reimports every asset, which can take a long time | <Level of="rebuild" /> |
 
 ## Dependencies [#dependencies]
@@ -68,6 +70,7 @@ Downloads shared by every project, kept so they need not be fetched again. Delet
 | Playwright browsers | `~/Library/Caches/ms-playwright`; run `npx playwright install` afterwards | <Level of="rebuild" /> |
 | Puppeteer browsers | `~/.cache/puppeteer`; run `npx puppeteer browsers install` afterwards | <Level of="rebuild" /> |
 | Cypress app | `~/Library/Caches/Cypress`; run `npx cypress install` afterwards | <Level of="rebuild" /> |
+| Go module cache | `~/go/pkg/mod`; Go makes these files read-only, and Reclaim makes them writable to delete them, like `go clean -modcache` | <Level of="rebuild" /> |
 | Maven repository | `~/.m2/repository`; artifacts you installed yourself with `mvn install` must be installed again | <Level of="rebuild" /> |
 | Conda package cache | `pkgs` in `~/miniconda3`, `~/anaconda3`, `~/miniforge3`, `~/opt/…` or `~/.conda`; environments keep their files | <Level of="rebuild" /> |
 | Hugging Face models | `~/.cache/huggingface/hub`; each model downloads again when a script loads it | <Level of="rebuild" /> |
@@ -95,6 +98,7 @@ If the app a cache belongs to is running, the item shows a warning. Quit the app
 | Android system images | each version in `~/Library/Android/sdk/system-images` | Emulators using it won't start until you download it again in the SDK Manager | <Level of="rebuild" /> |
 | Android tools cache | `~/.android/cache` | Downloaded again when needed | <Level of="safe" /> |
 | Flutter SDK versions | each version in `~/fvm/versions` | Run `fvm install` in projects that use it | <Level of="rebuild" /> |
+| Simulator runtimes and unavailable simulators | listed under [Simulators](/docs/docker#simulators), removed with `xcrun simctl` | See there | — |
 | Xcode archives | each archive in `~/Library/Developer/Xcode/Archives` | That build can't be exported, resubmitted or used to symbolicate crash reports | <Level of="personal" /> |
 | Simulator caches | `~/Library/Developer/CoreSimulator/Caches` | Recreated when needed | <Level of="safe" /> |
 

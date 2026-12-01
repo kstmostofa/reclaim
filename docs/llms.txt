@@ -8,9 +8,10 @@
 
 - **Features**
 - [Disk Map and duplicates](/docs/explore): See where your Mac's disk space went with a size-sorted Disk Map, find large files, and remove duplicate files with APFS clones handled correctly.
-- [Docker and OrbStack](/docs/docker): Free disk space used by Docker Desktop, OrbStack and Colima. Reclaim removes build cache, unused images, stopped containers and volumes with Docker's own commands.
+- [Docker and Simulators](/docs/docker): Free disk space used by Docker Desktop, OrbStack and Colima, and by Xcode Simulator runtimes. Reclaim removes them with Docker's and Xcode's own commands.
 - [System and the helper](/docs/system): Delete root-owned system caches, logs, sudo leftovers and local Time Machine snapshots on Mac with Reclaim's optional, locked-down helper.
 - [Menu bar and schedules](/docs/automation): Watch free space from the Mac menu bar, get low-space alerts, and run daily or weekly scans that can auto-clean Safe caches untouched for a day.
+- [Command line](/docs/cli): Scan and clean a Mac from Terminal with the reclaim command, using the app's rules, hidden items and excluded folders. JSON output for scripts.
 
 - **Reference**
 - [Settings](/docs/settings): Every Reclaim setting explained, from Trash mode and scan scope to thresholds, excluded folders, the menu bar, schedules, auto-clean, low-space alerts and accent colour.

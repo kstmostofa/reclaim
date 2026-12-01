@@ -82,6 +82,24 @@ public struct Deleter: Sendable {
     /// The error for items the user may not delete; the app can retry those through the helper.
     public static let permissionDenied = "Permission denied. It may be owned by another user or protected by macOS."
 
+    /// Adds owner write permission to every folder owned by this user at or inside `path`, without following
+    /// symbolic links. Returns true when it changed anything.
+    static func makeOwnFoldersWritable(in path: String) -> Bool {
+        let uid = getuid()
+        var changed = false
+        func fix(_ folder: String) {
+            var info = stat()
+            guard lstat(folder, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR, info.st_uid == uid else { return }
+            if info.st_mode & S_IWUSR == 0 || info.st_mode & S_IXUSR == 0 {
+                if chmod(folder, info.st_mode | S_IWUSR | S_IXUSR | S_IRUSR) == 0 { changed = true }
+            }
+            guard let children = try? FileManager.default.contentsOfDirectory(atPath: folder) else { return }
+            for child in children { fix(folder + "/" + child) }
+        }
+        fix(path)
+        return changed
+    }
+
     /// Returns nil on success, or why it failed.
     func deleteOne(_ path: String) -> String? {
         do {
@@ -92,12 +110,16 @@ public struct Deleter: Sendable {
         guard EntryStat.lstat(path) != nil else { return "It no longer exists." }
         switch mode {
         case .permanent:
-            guard removefile(path, nil, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 else {
-                let code = errno
-                if code == EPERM || code == EACCES { return Self.permissionDenied }
-                return String(cString: strerror(code))
+            if removefile(path, nil, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 { return nil }
+            var code = errno
+            // Some tools, such as Go's module cache, make their folders read-only. Folders you own inside the
+            // item are made writable again, then it is removed once more.
+            if (code == EPERM || code == EACCES) && Self.makeOwnFoldersWritable(in: path) {
+                if removefile(path, nil, removefile_flags_t(REMOVEFILE_RECURSIVE)) == 0 { return nil }
+                code = errno
             }
-            return nil
+            if code == EPERM || code == EACCES { return Self.permissionDenied }
+            return String(cString: strerror(code))
         case .trash:
             do {
                 try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)

@@ -32,6 +32,7 @@ happens if you delete it, and removes what you tick in one click.
 - **Docker and OrbStack** clean-up through Docker's own commands.
 - **System junk** through an optional root helper that answers only to Reclaim.
 - **Menu bar, schedules and low-space alerts.**
+- **A `reclaim` command** for Terminal and scripts: `brew install kstmostofa/tap/reclaim`. [How it works](https://reclaim.mostofa.me/docs/cli).
 - **Private:** no account, no analytics, and no network access unless you turn on the weekly update check.
 
 ## Install

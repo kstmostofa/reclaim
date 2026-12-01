@@ -37,7 +37,76 @@ Turn on **Open at login** in [Automation](/docs/settings#automation) so the menu
 
 The first time you turn on a schedule or low-space alerts, macOS asks whether Reclaim may send notifications. You can change this later in **System Settings › Notifications**.
 
-# Docker and OrbStack (/docs/docker)
+# Command line (/docs/cli)
+
+The `reclaim` command finds and cleans the same things as the app, from Terminal or a script. It uses the app's rules and settings, and its deletions appear in the app's [History](/docs/guide#history).
+
+## Install [#install]
+
+```sh
+brew install kstmostofa/tap/reclaim
+```
+
+Or download `reclaim-cli.tar.gz` from the [latest release](https://github.com/kstmostofa/reclaim/releases/latest), unpack it and move `reclaim` somewhere on your `PATH`, such as `/usr/local/bin`. You don't need the app installed.
+
+## Scan [#scan]
+
+```sh
+reclaim scan              # your home folder
+reclaim scan ~/Sites      # one folder
+reclaim scan --disk       # the whole disk
+```
+
+It lists what can be reclaimed by safety level and kind, then the 20 largest items. Scanning never deletes anything.
+
+| Option | What it does |
+| --- | --- |
+| `--level safe` | Only Safe items; `rebuild` adds Rebuild items. Everything is shown by default. |
+| `--limit 50`, `--all` | List the 50 largest, or every item. |
+| `--json` | Print the result as JSON, with each item's path, size, level, rule, reason and what happens after deleting it. |
+| `--no-app-settings` | Ignore the app's rules, hidden items and excluded folders. |
+
+## Clean [#clean]
+
+```sh
+reclaim clean                       # Safe items in your home folder, after asking
+reclaim clean ~/Sites --level rebuild   # also node_modules, vendor, Pods and the like
+reclaim clean --untouched 30 --yes  # Safe items nothing has changed for a month, without asking
+reclaim clean --dry-run             # only show what would go
+```
+
+`clean` lists what it will remove and asks before deleting. It deletes Safe items unless you add `--level rebuild`. **Personal items are never deleted from the command line**; review those in the app.
+
+| Option | What it does |
+| --- | --- |
+| `--level rebuild` | Also delete Rebuild items, which need a reinstall or download. |
+| `--untouched <days>` | Only items nothing has changed for that many days. |
+| `--dry-run`, `-n` | Show what would be deleted, and stop. |
+| `--yes`, `-y` | Don't ask. Needed in scripts and cron jobs, where there is nobody to answer. |
+| `--trash` / `--permanent` | Move to the Trash, or delete permanently, whatever the app is set to. |
+| `--disk` | Clean the whole disk. |
+| `--json` | Print the result as JSON (with `--yes` or `--dry-run`). |
+
+Protected folders are never deleted. Items owned by root or another user need the app's [helper](/docs/system) and are skipped; the summary says how many.
+
+## Settings from the app [#settings-from-the-app]
+
+Unless you pass `--no-app-settings`, `reclaim` reads from the app:
+
+- your [rules](/docs/settings#rules),
+- what you chose to **never suggest**,
+- folders you excluded from scans,
+- the age for old downloads, and the **Move to Trash** setting (for `clean`).
+
+## Full Disk Access [#full-disk-access]
+
+`reclaim` sees what your terminal app may see. Without Full Disk Access for Terminal (or iTerm, Ghostty and so on), it skips Desktop, Documents, Downloads and other apps' data, and says so. Turn it on in **System Settings › Privacy & Security › Full Disk Access**.
+
+## Exit status [#exit-status]
+
+`0` when it worked, `1` when something could not be deleted or the scan failed, and `2` for a mistake in the command, or when `clean` needs `--yes` because nobody can answer.
+
+# Docker and Simulators (/docs/docker)
 
 ## What you need [#what-you-need]
 
@@ -66,6 +135,17 @@ Docker items share the Delete bar and the history with everything else. If Docke
 ## About the sizes [#about-the-sizes]
 
 Sizes come from `docker system df`. For an image, Reclaim shows the space only that image uses, which is what removing it frees; layers shared with other images stay. Totals can differ slightly from Docker's own summary because Docker rounds each size it reports.
+
+## Simulators [#simulators]
+
+**Simulators** in the sidebar lists what Xcode's Simulator keeps that you can remove, through Xcode's own `xcrun simctl`:
+
+| What | Level | After removing |
+| --- | --- | --- |
+| Simulator runtimes, such as iOS 27.0, with how many simulators use each and when one was last used | <Level of="rebuild" /> | Simulators for that version stop working until you download it again in Xcode › Settings › Components |
+| Simulators whose runtime is no longer installed, so they can't start | <Level of="safe" /> | Nothing you can still use |
+
+Only runtimes macOS marks as deletable are listed. Removals share the Delete bar and the history with everything else.
 
 # Disk Map and duplicates (/docs/explore)
 
@@ -223,6 +303,7 @@ Click **Scan** on the Overview, or press <kbd>⌘</kbd> <kbd>R</kbd>. Reclaim re
 - **Whole disk by default.** To scan only your home folder, change [Scanning › Scan](/docs/settings#scanning).
 - **Real sizes.** Reclaim counts the space files actually use. A 32 GB disk image holding 1 GB counts as 1 GB, and a file with several hard links counts once.
 - **One disk only.** External drives and other volumes are never scanned.
+- **Rescans take seconds.** After a scan, Reclaim watches for changes, and the next **Scan Again** reads only the folders that changed. Once a day, when a setting that affects suggestions changes, or after a scan was stopped, it scans everything again. **Full Scan** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>) does that whenever you like.
 - **Without Full Disk Access**, Desktop, Documents, Downloads, iCloud Drive and other apps' data are skipped, so macOS doesn't pause the scan to ask about each one. [Turn it on](/docs/install#give-it-full-disk-access).
 
 ## The Overview [#the-overview]
@@ -230,7 +311,8 @@ Click **Scan** on the Overview, or press <kbd>⌘</kbd> <kbd>R</kbd>. Reclaim re
 <Screenshot src="overview.png" alt="Overview with a storage bar, the last scan's summary and the top categories." />
 
 - **Storage bar:** used space, the part Reclaim suggests deleting in your accent colour, and free space.
-- **Last scan:** how much you could reclaim, how much of it is Safe, and how long the scan took.
+- **Free space:** a chart of free space over the last week, month or year, with the days you cleaned up marked. Reclaim notes free space every hour while it is open, and after each scan, in `~/Library/Application Support/Reclaim/space.jsonl`.
+- **Last scan:** how much you could reclaim, how much of it is Safe, and how long the scan took (or the rescan of changes).
 - **Top categories:** each kind of suggestion with its size. Click one to open it.
 
 ## Reviewing suggestions [#reviewing-suggestions]
@@ -281,13 +363,14 @@ Every run is recorded: when, what was deleted or moved to the Trash, its size an
 - **Runs by month**, newest first, each with its size and a warning when something failed. Expand a run to see every item, its path and, for failures, the reason.
 - **Show Log in Finder** reveals the log file; **Clear History** empties it without touching anything on disk.
 
-Scheduled auto-cleans, Docker items and helper deletions are recorded too. The log is kept at `~/Library/Application Support/Reclaim/history.jsonl`.
+Scheduled auto-cleans, Docker and Simulator items, helper deletions and the [`reclaim` command](/docs/cli) are recorded too. The log is kept at `~/Library/Application Support/Reclaim/history.jsonl`.
 
 ## Keyboard shortcuts [#keyboard-shortcuts]
 
 | Shortcut | Action |
 | --- | --- |
-| <kbd>⌘</kbd> <kbd>R</kbd> | Scan |
+| <kbd>⌘</kbd> <kbd>R</kbd> | Scan (changes only, when it can) |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Full Scan |
 | <kbd>⌘</kbd> <kbd>⌫</kbd> | Delete ticked items, with no confirmation |
 | <kbd>⌘</kbd> <kbd>F</kbd> | Filter the current list |
 | <kbd>⌘</kbd> <kbd>↑</kbd> | Enclosing folder in the Disk Map |
@@ -623,6 +706,8 @@ Output your project's tooling recreates on the next build or dev-server start. T
 | Angular build cache | `.angular` beside an `angular.json` | <Level of="safe" /> |
 | Android build intermediates | `build/intermediates`; built APKs in `build/outputs` are kept | <Level of="safe" /> |
 | Xcode DerivedData | each project folder in `~/Library/Developer/Xcode/DerivedData` | <Level of="safe" /> |
+| Unreal Engine build cache | `Intermediate` and `DerivedDataCache` beside a `.uproject` file; shaders compile again once | <Level of="safe" /> |
+| Unreal Engine binaries | `Binaries` beside a `.uproject` file; build the project again | <Level of="rebuild" /> |
 | Unity project library | `Library` beside a `ProjectSettings` folder; Unity reimports every asset, which can take a long time | <Level of="rebuild" /> |
 
 ## Dependencies [#dependencies]
@@ -669,6 +754,7 @@ Downloads shared by every project, kept so they need not be fetched again. Delet
 | Playwright browsers | `~/Library/Caches/ms-playwright`; run `npx playwright install` afterwards | <Level of="rebuild" /> |
 | Puppeteer browsers | `~/.cache/puppeteer`; run `npx puppeteer browsers install` afterwards | <Level of="rebuild" /> |
 | Cypress app | `~/Library/Caches/Cypress`; run `npx cypress install` afterwards | <Level of="rebuild" /> |
+| Go module cache | `~/go/pkg/mod`; Go makes these files read-only, and Reclaim makes them writable to delete them, like `go clean -modcache` | <Level of="rebuild" /> |
 | Maven repository | `~/.m2/repository`; artifacts you installed yourself with `mvn install` must be installed again | <Level of="rebuild" /> |
 | Conda package cache | `pkgs` in `~/miniconda3`, `~/anaconda3`, `~/miniforge3`, `~/opt/…` or `~/.conda`; environments keep their files | <Level of="rebuild" /> |
 | Hugging Face models | `~/.cache/huggingface/hub`; each model downloads again when a script loads it | <Level of="rebuild" /> |
@@ -696,6 +782,7 @@ If the app a cache belongs to is running, the item shows a warning. Quit the app
 | Android system images | each version in `~/Library/Android/sdk/system-images` | Emulators using it won't start until you download it again in the SDK Manager | <Level of="rebuild" /> |
 | Android tools cache | `~/.android/cache` | Downloaded again when needed | <Level of="safe" /> |
 | Flutter SDK versions | each version in `~/fvm/versions` | Run `fvm install` in projects that use it | <Level of="rebuild" /> |
+| Simulator runtimes and unavailable simulators | listed under [Simulators](/docs/docker#simulators), removed with `xcrun simctl` | See there | — |
 | Xcode archives | each archive in `~/Library/Developer/Xcode/Archives` | That build can't be exported, resubmitted or used to symbolicate crash reports | <Level of="personal" /> |
 | Simulator caches | `~/Library/Developer/CoreSimulator/Caches` | Recreated when needed | <Level of="safe" /> |
 

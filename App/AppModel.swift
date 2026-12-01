@@ -37,6 +37,10 @@ final class AppModel {
     private(set) var dockerItems: [DockerItem] = []
     private(set) var isLoadingDocker = false
     private(set) var dockerError: String?
+    /// Nil until Simulators have been checked.
+    private(set) var simulatorItems: [SimulatorItem]?
+    private(set) var isLoadingSimulators = false
+    private(set) var simulatorError: String?
     /// Nil until checked.
     private(set) var helperStatus: HelperManager.Status?
     private(set) var helperError: String?
@@ -67,11 +71,24 @@ final class AppModel {
     @ObservationIgnored private let history = HistoryLog()
     @ObservationIgnored private let protectedPaths = ProtectedPaths()
     @ObservationIgnored private let docker = DockerClient()
+    @ObservationIgnored private let simulators = SimulatorClient()
     @ObservationIgnored let helper = HelperManager()
     @ObservationIgnored private let scheduler = ScanScheduler()
     @ObservationIgnored private var lowSpace = LowSpaceAlert(threshold: 0)
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
     @ObservationIgnored private var updateTask: Task<Void, Never>?
+    /// `-spaceLogPath <file>` reads and writes another log; used for screenshots with sample data.
+    /// Watches the scanned folder from the start of each full scan, for rescans of changes only.
+    @ObservationIgnored private let changeTracker = ChangeTracker()
+    @ObservationIgnored private var lastFullScan: Date?
+    @ObservationIgnored private var lastScanConfiguration: ScanConfiguration?
+    /// True when the last scan only looked at folders that changed since the one before.
+    private(set) var lastScanWasIncremental = false
+    @ObservationIgnored private let spaceLog = SpaceLog(
+        fileURL: UserDefaults.standard.string(forKey: "spaceLogPath").map { URL(fileURLWithPath: $0) } ?? SpaceLog.defaultURL)
+    @ObservationIgnored private var lastSpaceSample: Date?
+    /// Free space over time, oldest first; loaded when the Overview first shows the chart.
+    private(set) var spaceSamples: [SpaceSample]?
     @ObservationIgnored private let updater = UpdateChecker()
 
     enum UpdateState: Equatable {
@@ -93,8 +110,22 @@ final class AppModel {
 
     // MARK: Scanning
 
+    /// What a scan depends on besides the files themselves. A rescan of changes only is valid while it is the same.
+    private struct ScanConfiguration: Equatable {
+        var root: String
+        var excluded: Set<String>
+        var customRules: [CustomRule]
+        var downloadsAgeDays: Int
+    }
+
+    /// A rescan of changes only is trusted for a day; after that a full scan catches what file events can't show,
+    /// such as downloads growing old and apps being uninstalled.
+    static let fullScanInterval: TimeInterval = 24 * 3600
+
+    /// Scans the disk. When nothing that rules depend on has changed since a full scan less than a day ago, only the
+    /// folders that changed since are scanned again; `full` forces a complete scan.
     @discardableResult
-    func startScan() -> Task<Void, Never>? {
+    func startScan(full: Bool = false) -> Task<Void, Never>? {
         guard phase != .scanning else { return scanTask }
         scanTask?.cancel()
         phase = .scanning
@@ -111,6 +142,25 @@ final class AppModel {
         let scanner = DiskScanner(rules: .defaults(custom: settings.customRules, downloadsAgeDays: settings.downloadsAgeDays),
                                   options: options)
         let root = settings.scanScope.root
+        let configuration = ScanConfiguration(root: root, excluded: options.excludedPaths, customRules: settings.customRules,
+                                              downloadsAgeDays: settings.downloadsAgeDays)
+        // Rescan changes only when the last full scan is recent, made the same way, and the watcher kept up.
+        var previous: ScanResult?
+        var changedFolders: Set<String> = []
+        if !full, let result, let tree, configuration == lastScanConfiguration, changeTracker.watchedPath == root,
+           let lastFull = lastFullScan, Date().timeIntervalSince(lastFull) < Self.fullScanInterval {
+            changeTracker.flush()
+            let changes = changeTracker.take()
+            if !changes.needsFullScan {
+                previous = ScanResult(root: tree, startedAt: result.startedAt, duration: result.duration,
+                                      unreadableFolders: result.unreadableFolders)
+                changedFolders = changes.folders
+            }
+        }
+        if previous == nil { changeTracker.start(watching: root) }
+        let incremental = previous != nil
+        let base = previous
+        let changed = changedFolders
         scanTask = Task {
             let poller = Task {
                 while !Task.isCancelled {
@@ -121,14 +171,24 @@ final class AppModel {
             defer { poller.cancel() }
             do {
                 let scan = try await Task.detached(priority: .userInitiated) {
-                    try await scanner.scan(root: root, progress: tracker)
+                    if let base {
+                        try await scanner.rescan(base, changedFolders: changed, progress: tracker)
+                    } else {
+                        try await scanner.scan(root: root, progress: tracker)
+                    }
                 }.value
                 progress = tracker.snapshot
                 lastScanSkippedPrivateFolders = skipPrivate
+                lastScanWasIncremental = incremental
+                lastScanConfiguration = configuration
+                if !incremental { lastFullScan = scan.startedAt }
                 apply(scan)
             } catch is CancellationError {
+                // Changes collected for this scan are gone, so the next one must be a full scan.
+                lastFullScan = nil
                 phase = result == nil ? .idle : .scanned
             } catch {
+                lastFullScan = nil
                 scanError = error.localizedDescription
                 phase = result == nil ? .idle : .scanned
             }
@@ -161,7 +221,9 @@ final class AppModel {
         lastReclaimable = reclaimable
         UserDefaults.standard.set(lastScanDate, forKey: "lastScanDate")
         UserDefaults.standard.set(reclaimable, forKey: "lastReclaimable")
+        recordSpace(reclaimable: reclaimable)
         refreshDocker()
+        refreshSimulators()
         refreshHelper(measure: true)
     }
 
@@ -175,11 +237,31 @@ final class AppModel {
         for s in largeFiles { tickable[s.path] = s.deletionItem }
     }
 
+    // MARK: Space over time
+
+    func loadSpaceSamples() {
+        let spaceLog = spaceLog
+        Task {
+            spaceSamples = await Task.detached(priority: .userInitiated) { spaceLog.load() }.value
+        }
+    }
+
+    /// Records free space at most once an hour, and always right after a scan, with what it found.
+    private func recordSpace(reclaimable: Int64? = nil) {
+        guard let volume else { return }
+        let now = Date()
+        if reclaimable == nil, let last = lastSpaceSample, now.timeIntervalSince(last) < 3600 { return }
+        let sample = SpaceSample(date: now, free: volume.available, total: volume.total, reclaimable: reclaimable)
+        try? spaceLog.append(sample)
+        lastSpaceSample = now
+        spaceSamples?.append(sample)
+    }
+
     // MARK: Hiding
 
     /// True for a suggestion the user asked never to see again, by its path or its rule.
     func isHidden(_ suggestion: Suggestion) -> Bool {
-        settings.hiddenPaths.contains(suggestion.path) || settings.hiddenRules[suggestion.match.ruleID] != nil
+        HiddenSuggestions(paths: settings.hiddenPaths, ruleIDs: settings.hiddenRules.keys).contains(suggestion)
     }
 
     /// Never suggests these paths again, and takes them out of every list now.
@@ -212,6 +294,14 @@ final class AppModel {
 
     /// Starts scheduled scans and the low-space check. They run while the app runs, menu bar or not.
     func startBackgroundWork() {
+        let spaceLog = spaceLog
+        Task {
+            let last = await Task.detached(priority: .utility) {
+                try? spaceLog.compact()
+                return spaceLog.load().last?.date
+            }.value
+            lastSpaceSample = max(lastSpaceSample ?? .distantPast, last ?? .distantPast)
+        }
         scheduler.start(
             schedule: { await MainActor.run { self.settings.schedule } },
             lastRun: { await MainActor.run { self.lastScanDate } },
@@ -314,6 +404,7 @@ final class AppModel {
 
     func checkFreeSpace() {
         volume = VolumeInfo.forPath()
+        recordSpace()
         guard settings.lowSpaceWarning, let volume else { return }
         lowSpace.threshold = Int64(settings.lowSpaceThresholdGB) * 1_000_000_000
         if lowSpace.shouldWarn(available: volume.available) {
@@ -405,6 +496,36 @@ final class AppModel {
                 dockerItems = items
             } catch {
                 dockerError = error.localizedDescription
+            }
+        }
+    }
+
+    // MARK: Simulators
+
+    /// Lists Simulator runtimes and unavailable simulators. Newly found Safe items are ticked when Safe items
+    /// are ticked after scans.
+    func refreshSimulators() {
+        guard !isLoadingSimulators else { return }
+        isLoadingSimulators = true
+        simulatorError = nil
+        let simulators = simulators
+        Task {
+            defer { isLoadingSimulators = false }
+            do {
+                let items = try await simulators.items().filter { item in
+                    !settings.hiddenPaths.contains(item.path)
+                }
+                let known = Set((simulatorItems ?? []).map(\.path))
+                for item in items { tickable[item.path] = item.deletionItem }
+                if settings.preselectSafe {
+                    ticked.formUnion(items.filter { $0.level == .safe && !known.contains($0.path) }.map(\.path))
+                }
+                let current = Set(items.map(\.path))
+                ticked = ticked.filter { !$0.hasPrefix("simulator:") || current.contains($0) }
+                simulatorItems = items
+            } catch {
+                simulatorError = error.localizedDescription
+                simulatorItems = []
             }
         }
     }
@@ -560,9 +681,14 @@ final class AppModel {
         // Docker items are removed by Docker, snapshots by the helper; everything else is a file or folder.
         let dockerByPath = Dictionary(uniqueKeysWithValues: dockerItems.map { ($0.path, $0) })
         let dockerItems = items.compactMap { dockerByPath[$0.path] }
+        let simulatorByPath = Dictionary(uniqueKeysWithValues: (simulatorItems ?? []).map { ($0.path, $0) })
+        let simulatorItems = items.compactMap { simulatorByPath[$0.path] }
         let snapshotItems = items.filter { LocalSnapshots.date(of: $0.path) != nil }
-        let files = items.filter { dockerByPath[$0.path] == nil && LocalSnapshots.date(of: $0.path) == nil }
+        let files = items.filter {
+            dockerByPath[$0.path] == nil && simulatorByPath[$0.path] == nil && LocalSnapshots.date(of: $0.path) == nil
+        }
         let docker = docker
+        let simulators = simulators
         let helper = helper
         let helperReady = helperStatus == .ready
         let permanent = !settings.moveToTrash
@@ -601,6 +727,12 @@ final class AppModel {
                 self.deletion?.current = outcome.item.title
             }
         }
+        report.outcomes += await simulators.remove(simulatorItems) { outcome in
+            Task { @MainActor in
+                self.deletion?.done += 1
+                self.deletion?.current = outcome.item.title
+            }
+        }
         if !snapshotItems.isEmpty {
             let dates = snapshotItems.compactMap { LocalSnapshots.date(of: $0.path) }
             let results = helperReady ? ((try? await helper.deleteLocalSnapshots(dates: dates)) ?? [:]) : [:]
@@ -617,6 +749,7 @@ final class AppModel {
         if historyRuns != nil { historyRuns?.insert(report, at: 0) }
         finish(report)
         if !dockerItems.isEmpty { refreshDocker() }
+        if !simulatorItems.isEmpty { refreshSimulators() }
         if !snapshotItems.isEmpty { refreshHelper() }
         return report
     }
@@ -652,6 +785,7 @@ final class AppModel {
             return left.count > 1 ? DuplicateGroup(hash: group.hash, size: group.size, files: left) : nil
         }
         dockerItems.removeAll { gone.contains($0.path) }
+        simulatorItems?.removeAll { gone.contains($0.path) }
         ticked = ticked.filter { !isGone($0) }
         tree = tree?.removing(gone)
         volume = VolumeInfo.forPath()

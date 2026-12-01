@@ -47,6 +47,12 @@ public enum PackageManagerCacheRules {
             consequence: "Run npx playwright install before running browser tests again."
         ))
         rules.append(LocationRule(
+            id: "pm.goModules", title: "Go module cache", path: home + "/go/pkg/mod",
+            category: .packageManagerCache, level: .rebuild,
+            reason: "Every Go module version downloaded for your projects. Go keeps these files read-only.",
+            consequence: "Downloaded again on the next go build; the same as go clean -modcache."
+        ))
+        rules.append(LocationRule(
             id: "pm.maven", title: "Maven repository", path: home + "/.m2/repository",
             category: .packageManagerCache, level: .rebuild,
             reason: "Every Maven artifact downloaded for Java and Kotlin projects, plus anything you installed with mvn install.",

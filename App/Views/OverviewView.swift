@@ -9,6 +9,7 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 storage
+                SpaceTrendCard()
                 if !model.hasFullDiskAccess {
                     AccessBanner()
                 }
@@ -220,8 +221,9 @@ struct ScanCard: View {
                 HStack(spacing: 28) {
                     Metric(value: Format.size(model.reclaimable), label: "reclaimable", prominent: true)
                     Metric(value: Format.size(model.safeReclaimable), label: "Safe to delete", tint: .green)
-                    Metric(value: Format.count(model.progress.files), label: "files scanned")
-                    Metric(value: "\(Int(result.duration.rounded())) s", label: "scan time")
+                    Metric(value: Format.count(result.root.fileCount), label: "files")
+                    Metric(value: result.duration < 10 ? String(format: "%.1f s", result.duration) : "\(Int(result.duration.rounded())) s",
+                           label: model.lastScanWasIncremental ? "rescan of changes" : "scan time")
                 }
                 if result.unreadableFolders > 0 && model.hasFullDiskAccess {
                     Label("\(Format.count(result.unreadableFolders)) folders could not be read, usually because they belong to macOS or another user.",
@@ -245,14 +247,22 @@ struct ScanCard: View {
             Button("Stop") { model.cancelScan() }
                 .controlSize(.large)
         } else {
-            Button {
-                model.startScan()
-            } label: {
-                Label(model.result == nil ? "Scan" : "Scan Again", systemImage: "arrow.clockwise")
-                    .padding(.horizontal, 4)
+            HStack {
+                if model.result != nil {
+                    Button("Full Scan") { model.startScan(full: true) }
+                        .controlSize(.large)
+                        .help("Scan everything again, not only what changed since the last scan.")
+                }
+                Button {
+                    model.startScan()
+                } label: {
+                    Label(model.result == nil ? "Scan" : "Scan Again", systemImage: "arrow.clockwise")
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .help(model.result == nil ? "Scan the disk." : "Scan what changed since the last scan; everything, once a day.")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
     }
 

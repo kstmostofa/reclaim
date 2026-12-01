@@ -1,6 +1,6 @@
 ---
-title: Docker and OrbStack
-description: Free disk space used by Docker Desktop, OrbStack and Colima. Reclaim removes build cache, unused images, stopped containers and volumes with Docker's own commands.
+title: Docker and Simulators
+description: Free disk space used by Docker Desktop, OrbStack and Colima, and by Xcode Simulator runtimes. Reclaim removes them with Docker's and Xcode's own commands.
 icon: Container
 ---
 
@@ -29,3 +29,14 @@ Docker items share the Delete bar and the history with everything else. If Docke
 ## About the sizes
 
 Sizes come from `docker system df`. For an image, Reclaim shows the space only that image uses, which is what removing it frees; layers shared with other images stay. Totals can differ slightly from Docker's own summary because Docker rounds each size it reports.
+
+## Simulators
+
+**Simulators** in the sidebar lists what Xcode's Simulator keeps that you can remove, through Xcode's own `xcrun simctl`:
+
+| What | Level | After removing |
+| --- | --- | --- |
+| Simulator runtimes, such as iOS 27.0, with how many simulators use each and when one was last used | <Level of="rebuild" /> | Simulators for that version stop working until you download it again in Xcode › Settings › Components |
+| Simulators whose runtime is no longer installed, so they can't start | <Level of="safe" /> | Nothing you can still use |
+
+Only runtimes macOS marks as deletable are listed. Removals share the Delete bar and the history with everything else.

@@ -92,6 +92,8 @@ public struct NamedEntryRule: Rule {
     public let directoriesOnly: Bool
     /// At least one of these must exist in the same folder as the entry.
     public let siblingMarkers: [String]
+    /// A file with one of these extensions (without the dot) must exist in the same folder, such as uproject.
+    public let siblingExtensions: [String]
     /// The parent folder must have this name.
     public let parentName: String?
     /// This must exist inside the entry.
@@ -102,12 +104,13 @@ public struct NamedEntryRule: Rule {
 
     public init(
         id: String, title: String, names: Set<String>, directoriesOnly: Bool = true,
-        siblingMarkers: [String] = [], parentName: String? = nil, childMarker: String? = nil,
+        siblingMarkers: [String] = [], siblingExtensions: [String] = [], parentName: String? = nil, childMarker: String? = nil,
         excludedPrefixes: [String] = [], category: SuggestionCategory, level: SafetyLevel, reason: String, consequence: String
     ) {
         self.names = names
         self.directoriesOnly = directoriesOnly
         self.siblingMarkers = siblingMarkers
+        self.siblingExtensions = siblingExtensions.map { "." + $0.lowercased() }
         self.parentName = parentName
         self.childMarker = childMarker
         self.excludedPrefixes = excludedPrefixes
@@ -119,6 +122,10 @@ public struct NamedEntryRule: Rule {
         if directoriesOnly && !entry.isDirectory { return nil }
         if let parentName, entry.parentName != parentName { return nil }
         if !siblingMarkers.isEmpty && !siblingMarkers.contains(where: entry.siblings.contains) { return nil }
+        if !siblingExtensions.isEmpty
+            && !entry.siblings.contains(where: { name in siblingExtensions.contains { name.lowercased().hasSuffix($0) } }) {
+            return nil
+        }
         if excludedPrefixes.contains(where: entry.path.hasPrefix) { return nil }
         if let childMarker, access(entry.path + "/" + childMarker, F_OK) != 0 { return nil }
         return template

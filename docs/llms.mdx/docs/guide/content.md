@@ -7,6 +7,7 @@ Click **Scan** on the Overview, or press <kbd>⌘</kbd> <kbd>R</kbd>. Reclaim re
 - **Whole disk by default.** To scan only your home folder, change [Scanning › Scan](/docs/settings#scanning).
 - **Real sizes.** Reclaim counts the space files actually use. A 32 GB disk image holding 1 GB counts as 1 GB, and a file with several hard links counts once.
 - **One disk only.** External drives and other volumes are never scanned.
+- **Rescans take seconds.** After a scan, Reclaim watches for changes, and the next **Scan Again** reads only the folders that changed. Once a day, when a setting that affects suggestions changes, or after a scan was stopped, it scans everything again. **Full Scan** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>) does that whenever you like.
 - **Without Full Disk Access**, Desktop, Documents, Downloads, iCloud Drive and other apps' data are skipped, so macOS doesn't pause the scan to ask about each one. [Turn it on](/docs/install#give-it-full-disk-access).
 
 ## The Overview [#the-overview]
@@ -14,7 +15,8 @@ Click **Scan** on the Overview, or press <kbd>⌘</kbd> <kbd>R</kbd>. Reclaim re
 <Screenshot src="overview.png" alt="Overview with a storage bar, the last scan's summary and the top categories." />
 
 - **Storage bar:** used space, the part Reclaim suggests deleting in your accent colour, and free space.
-- **Last scan:** how much you could reclaim, how much of it is Safe, and how long the scan took.
+- **Free space:** a chart of free space over the last week, month or year, with the days you cleaned up marked. Reclaim notes free space every hour while it is open, and after each scan, in `~/Library/Application Support/Reclaim/space.jsonl`.
+- **Last scan:** how much you could reclaim, how much of it is Safe, and how long the scan took (or the rescan of changes).
 - **Top categories:** each kind of suggestion with its size. Click one to open it.
 
 ## Reviewing suggestions [#reviewing-suggestions]
@@ -65,13 +67,14 @@ Every run is recorded: when, what was deleted or moved to the Trash, its size an
 - **Runs by month**, newest first, each with its size and a warning when something failed. Expand a run to see every item, its path and, for failures, the reason.
 - **Show Log in Finder** reveals the log file; **Clear History** empties it without touching anything on disk.
 
-Scheduled auto-cleans, Docker items and helper deletions are recorded too. The log is kept at `~/Library/Application Support/Reclaim/history.jsonl`.
+Scheduled auto-cleans, Docker and Simulator items, helper deletions and the [`reclaim` command](/docs/cli) are recorded too. The log is kept at `~/Library/Application Support/Reclaim/history.jsonl`.
 
 ## Keyboard shortcuts [#keyboard-shortcuts]
 
 | Shortcut | Action |
 | --- | --- |
-| <kbd>⌘</kbd> <kbd>R</kbd> | Scan |
+| <kbd>⌘</kbd> <kbd>R</kbd> | Scan (changes only, when it can) |
+| <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd> | Full Scan |
 | <kbd>⌘</kbd> <kbd>⌫</kbd> | Delete ticked items, with no confirmation |
 | <kbd>⌘</kbd> <kbd>F</kbd> | Filter the current list |
 | <kbd>⌘</kbd> <kbd>↑</kbd> | Enclosing folder in the Disk Map |

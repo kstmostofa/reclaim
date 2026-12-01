@@ -32,6 +32,9 @@ struct ReclaimApp: App {
                 Button("Scan") { model.startScan() }
                     .keyboardShortcut("r")
                     .disabled(model.phase == .scanning)
+                Button("Full Scan") { model.startScan(full: true) }
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .disabled(model.phase == .scanning)
             }
         }
 
@@ -70,6 +73,7 @@ enum SidebarItem: Hashable {
     case largeFiles
     case duplicates
     case containers
+    case simulators
     case system
     case history
 }
@@ -113,6 +117,7 @@ struct ContentView: View {
         case "largeFiles": .largeFiles
         case "duplicates": .duplicates
         case "containers": .containers
+        case "simulators": .simulators
         case "system": .system
         case "history": .history
         default: .overview
@@ -134,6 +139,8 @@ struct ContentView: View {
                 DuplicatesView()
             case .containers:
                 ContainersView()
+            case .simulators:
+                SimulatorsView()
             case .system:
                 SystemView(selection: $selection)
             case .history:
@@ -272,6 +279,10 @@ struct Sidebar: View {
                 Label("Containers", systemImage: SuggestionCategory.containers.systemImage)
                     .badge(model.dockerItems.isEmpty ? nil : Text(Format.size(model.dockerItems.reduce(0) { $0 + $1.size })).monospacedDigit())
                     .tag(SidebarItem.containers)
+                Label("Simulators", systemImage: "iphone.gen3")
+                    .badge((model.simulatorItems ?? []).isEmpty ? nil
+                           : Text(Format.size((model.simulatorItems ?? []).reduce(0) { $0 + $1.size })).monospacedDigit())
+                    .tag(SidebarItem.simulators)
                 Label("System", systemImage: "lock.shield")
                     .badge(model.helperStatus == .needsPairing ? Text("!") : nil)
                     .tag(SidebarItem.system)

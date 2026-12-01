@@ -1,4 +1,4 @@
-# Docker and OrbStack (/docs/docker)
+# Docker and Simulators (/docs/docker)
 
 ## What you need [#what-you-need]
 
@@ -27,3 +27,14 @@ Docker items share the Delete bar and the history with everything else. If Docke
 ## About the sizes [#about-the-sizes]
 
 Sizes come from `docker system df`. For an image, Reclaim shows the space only that image uses, which is what removing it frees; layers shared with other images stay. Totals can differ slightly from Docker's own summary because Docker rounds each size it reports.
+
+## Simulators [#simulators]
+
+**Simulators** in the sidebar lists what Xcode's Simulator keeps that you can remove, through Xcode's own `xcrun simctl`:
+
+| What | Level | After removing |
+| --- | --- | --- |
+| Simulator runtimes, such as iOS 27.0, with how many simulators use each and when one was last used | <Level of="rebuild" /> | Simulators for that version stop working until you download it again in Xcode › Settings › Components |
+| Simulators whose runtime is no longer installed, so they can't start | <Level of="safe" /> | Nothing you can still use |
+
+Only runtimes macOS marks as deletable are listed. Removals share the Delete bar and the history with everything else.

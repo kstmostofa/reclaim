@@ -1,9 +1,21 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
+
+Rescans in seconds, a `reclaim` command for Terminal and Homebrew, a free-space chart, Simulators, and Never Suggest This.
 
 ### New
+- **Rescans in seconds:** after a scan, Reclaim watches for file changes, and Scan Again reads only the folders that changed (on a home folder, 0.07 s instead of 8 s, with identical results). It scans everything once a day, after settings that affect suggestions change, or with the new Full Scan (⇧⌘R).
+- **Free space over time:** a chart on the Overview of free space over the last week, month or year, with cleanups marked.
+- **Simulators:** a new screen listing Simulator runtimes and simulators whose runtime is gone, removed with Xcode's `xcrun simctl`.
+- **More rules:** Unreal Engine `Intermediate`, `DerivedDataCache` and `Binaries`; the Go module cache, whose read-only folders Reclaim can now delete.
+- **The `reclaim` command:** `reclaim scan` and `reclaim clean` from Terminal or scripts, with the app's rules, hidden items and excluded folders, JSON output, `--dry-run`, `--untouched <days>` and `--level rebuild`. It asks before deleting, never deletes Personal items, and records its runs in the app's History. Install with `brew install kstmostofa/tap/reclaim`, or from `reclaim-cli.tar.gz` on the release.
+- **Homebrew:** `brew install --cask kstmostofa/tap/reclaim-app` installs the app.
 - **Never Suggest This:** right-click a suggestion to hide it from every future scan, or hide everything a rule finds with Never Suggest Any “…”. Hidden items stay in the Disk Map, are never ticked or auto-cleaned, and are listed in Settings › Rules to bring back.
+
+### Updating
+- With Check for updates on, Reclaim 1.1.0 shows this version in the sidebar. Or run `curl -fsSL https://reclaim.mostofa.me/install.sh | sh`, or `brew install --cask kstmostofa/tap/reclaim-app`.
+- As before, macOS may ask you to Open Anyway again, Full Disk Access may need switching off and on, and the helper asks to be paired again.
 
 ## 1.1.0
 

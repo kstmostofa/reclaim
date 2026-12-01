@@ -83,6 +83,67 @@ public struct DiskScanner: Sendable {
     }
 }
 
+extension DiskScanner {
+    /// Rescans only the folders in `changedFolders` (as file-change events report them), reusing everything else
+    /// from `previous`. Changed folders are listed again and their rules re-applied; folders that are new, or
+    /// whose rule match changed, are scanned in full; every folder above a change is resized. The result is
+    /// what a full scan would find, except that hard links are only counted once within the rescanned parts.
+    public func rescan(_ previous: ScanResult, changedFolders: Set<String>,
+                       progress: ScanProgress = ScanProgress()) async throws -> ScanResult {
+        let started = Date()
+        let oldRoot = previous.root
+        guard let rootStat = EntryStat.lstat(oldRoot.path), rootStat.isDirectory else {
+            throw ScanError.notAFolder(oldRoot.path)
+        }
+        var changed = Set<String>()
+        var affected = Set<String>()
+        for path in changedFolders {
+            guard let chain = Self.chain(to: path, in: oldRoot) else { continue }
+            changed.insert(chain.last!.path)
+            for node in chain { affected.insert(node.path) }
+        }
+        guard !changed.isEmpty else {
+            return ScanResult(root: oldRoot, startedAt: started, duration: Date().timeIntervalSince(started),
+                              unreadableFolders: previous.unreadableFolders)
+        }
+        let walker = Walker(
+            rules: rules, options: options, device: rootStat.device, links: HardLinkTracker(), progress: progress,
+            mapsDataVolume: oldRoot.path == Self.dataVolumePath
+        )
+        let pending = Walker.Pending(name: oldRoot.name, path: oldRoot.path, stat: rootStat, match: nil, rulesActive: true)
+        let tree = await walker.update(oldRoot, dir: pending, changed: changed, affected: affected, depth: 0)
+        try Task.checkCancellation()
+        return ScanResult(root: tree, startedAt: started, duration: Date().timeIntervalSince(started),
+                          unreadableFolders: previous.unreadableFolders)
+    }
+
+    /// The folders from `root` down to `path`, or to its nearest folder in the tree. Accepts both forms of a path
+    /// on the data volume (`/System/Volumes/Data/Users/…` and `/Users/…`). Nil when the path is outside the tree.
+    static func chain(to path: String, in root: FileNode) -> [FileNode]? {
+        var target = path
+        while target.count > 1 && target.hasSuffix("/") { target.removeLast() }
+        let candidates = target.hasPrefix(dataVolumePath + "/")
+            ? [target, String(target.dropFirst(dataVolumePath.count))]
+            : [target, dataVolumePath + target]
+        var best: [FileNode]?
+        for candidate in candidates {
+            var chain = [root]
+            var node = root
+            while node.path != candidate {
+                guard let next = node.children.first(where: { child in
+                    child.isDirectory && (candidate == child.path || candidate.hasPrefix(child.path == "/" ? "/" : child.path + "/"))
+                }) else { break }
+                chain.append(next)
+                node = next
+            }
+            let inside = node.path == candidate || chain.count > 1
+                || candidate.hasPrefix(root.path == "/" ? "/" : root.path + "/") || candidate == root.path
+            if inside && chain.count > (best?.count ?? 0) { best = chain }
+        }
+        return best
+    }
+}
+
 public enum ScanError: Error, LocalizedError {
     case notAFolder(String)
 
@@ -148,7 +209,7 @@ private struct Walker: Sendable {
         return assemble(dir, level: &level, children: children)
     }
 
-    private func assemble(_ dir: Pending, level: inout Level, children: [FileNode]) -> FileNode {
+    func assemble(_ dir: Pending, level: inout Level, children: [FileNode]) -> FileNode {
         for child in children where child.isDirectory {
             level.size += child.size
             level.files += child.fileCount
@@ -162,7 +223,7 @@ private struct Walker: Sendable {
     }
 
     /// Lists one folder: measures its files, applies rules to every entry, and returns the sub-folders to scan.
-    private func read(_ dir: Pending, depth: Int) -> Level {
+    func read(_ dir: Pending, depth: Int) -> Level {
         var level = Level(size: dir.stat.allocatedSize, newest: dir.stat.modified)
         guard !Task.isCancelled else { return level }
         guard let listing = DirectoryListing(path: dir.path) else {
@@ -206,6 +267,58 @@ private struct Walker: Sendable {
         level.size += fileBytes
         progress.record(folder: dir.path, files: level.files, bytes: fileBytes + dir.stat.allocatedSize, unreadable: false)
         return level
+    }
+
+    /// Brings `node` up to date: lists `changed` folders again, recurses only into folders on the way to a
+    /// change, and reuses every other subtree as it is.
+    func update(_ node: FileNode, dir: Pending, changed: Set<String>, affected: Set<String>, depth: Int) async -> FileNode {
+        guard affected.contains(node.path) else { return node }
+        let childRulesActive = dir.rulesActive && dir.match == nil
+            && !DiskScanner.opaqueExtensions.contains((dir.name as NSString).pathExtension.lowercased())
+        let oldFolders = node.children.filter(\.isDirectory)
+        var level: Level
+        var children: [FileNode]
+        var toScan: [Pending] = []
+        var toUpdate: [(FileNode, Pending)] = []
+
+        if changed.contains(node.path) {
+            level = read(dir, depth: depth)
+            children = level.fileNodes
+            let oldByPath = Dictionary(oldFolders.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+            for folder in level.folders {
+                if let old = oldByPath[folder.path], old.match == folder.match {
+                    if affected.contains(old.path) { toUpdate.append((old, folder)) } else { children.append(old) }
+                } else {
+                    toScan.append(folder)
+                }
+            }
+        } else {
+            // The listing itself is unchanged: keep this folder's own files and redo only the folders below.
+            level = Level(size: node.size - oldFolders.reduce(0) { $0 + $1.size }, newest: node.modified)
+            level.files = node.fileCount - oldFolders.reduce(0) { $0 + $1.fileCount }
+            level.unreadable = node.isUnreadable
+            children = node.children.filter { !$0.isDirectory }
+            for old in oldFolders {
+                guard affected.contains(old.path) else {
+                    children.append(old)
+                    continue
+                }
+                guard let stat = EntryStat.lstat(old.path), stat.isDirectory else { continue }
+                toUpdate.append((old, Pending(name: old.name, path: old.path, stat: stat, match: old.match,
+                                              rulesActive: childRulesActive && old.match == nil)))
+            }
+        }
+
+        await withTaskGroup(of: FileNode.self) { group in
+            for folder in toScan {
+                group.addTask { await scan(folder, parentPath: dir.path, depth: depth + 1) }
+            }
+            for (old, folder) in toUpdate {
+                group.addTask { await update(old, dir: folder, changed: changed, affected: affected, depth: depth + 1) }
+            }
+            for await child in group { children.append(child) }
+        }
+        return assemble(dir, level: &level, children: children)
     }
 
     /// `/System/Volumes/Data/Users` → `/Users` when both names lead to the same folder.

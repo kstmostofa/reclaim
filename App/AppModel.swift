@@ -55,6 +55,8 @@ final class AppModel {
     private(set) var lastScanDate = UserDefaults.standard.object(forKey: "lastScanDate") as? Date
     private(set) var lastReclaimable = (UserDefaults.standard.object(forKey: "lastReclaimable") as? NSNumber)?.int64Value
     var deletion: DeletionRun?
+    /// Every deletion run, newest first; loaded when the History screen first opens.
+    private(set) var historyRuns: [DeletionReport]?
     /// Shows what a deletion could not remove.
     var showDeletionDetails = false
 
@@ -509,10 +511,27 @@ final class AppModel {
         }
         report.finishedAt = Date()
         try? history.append(report)
+        if historyRuns != nil { historyRuns?.insert(report, at: 0) }
         finish(report)
         if !dockerItems.isEmpty { refreshDocker() }
         if !snapshotItems.isEmpty { refreshHelper() }
         return report
+    }
+
+    // MARK: History
+
+    var historyFileURL: URL { history.fileURL }
+
+    func loadHistory() {
+        let history = history
+        Task {
+            historyRuns = await Task.detached(priority: .userInitiated) { history.load() }.value
+        }
+    }
+
+    func clearHistory() {
+        try? history.clear()
+        historyRuns = []
     }
 
     private func finish(_ report: DeletionReport) {
@@ -558,7 +577,8 @@ final class AppModel {
 
 enum Format {
     static func size(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        // spellsOutZero: false gives "0 KB", not "Zero KB".
+        bytes.formatted(.byteCount(style: .file, spellsOutZero: false))
     }
 
     static func count(_ n: Int) -> String {

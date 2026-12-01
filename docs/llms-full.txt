@@ -274,7 +274,13 @@ Lists and the Disk Map update straight away; no rescan is needed.
 
 ## History [#history]
 
-Every run is recorded: when, what was deleted or moved to the Trash, its size and anything that failed. The log is kept at `~/Library/Application Support/Reclaim/history.jsonl`.
+Every run is recorded: when, what was deleted or moved to the Trash, its size and anything that failed. Open **History** in the sidebar to see it:
+
+- **Totals** at the top: space reclaimed in total and this month, items removed and the number of runs.
+- **Runs by month**, newest first, each with its size and a warning when something failed. Expand a run to see every item, its path and, for failures, the reason.
+- **Show Log in Finder** reveals the log file; **Clear History** empties it without touching anything on disk.
+
+Scheduled auto-cleans, Docker items and helper deletions are recorded too. The log is kept at `~/Library/Application Support/Reclaim/history.jsonl`.
 
 ## Keyboard shortcuts [#keyboard-shortcuts]
 

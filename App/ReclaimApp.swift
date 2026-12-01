@@ -68,6 +68,7 @@ enum SidebarItem: Hashable {
     case duplicates
     case containers
     case system
+    case history
 }
 
 struct ContentView: View {
@@ -108,6 +109,7 @@ struct ContentView: View {
         case "duplicates": .duplicates
         case "containers": .containers
         case "system": .system
+        case "history": .history
         default: .overview
         }
     }
@@ -129,6 +131,8 @@ struct ContentView: View {
                 ContainersView()
             case .system:
                 SystemView(selection: $selection)
+            case .history:
+                HistoryView()
             case .overview, nil:
                 OverviewView(selection: $selection)
             }
@@ -245,6 +249,10 @@ struct Sidebar: View {
                 Label("System", systemImage: "lock.shield")
                     .badge(model.helperStatus == .needsPairing ? Text("!") : nil)
                     .tag(SidebarItem.system)
+            }
+            Section("Activity") {
+                Label("History", systemImage: "clock.arrow.circlepath")
+                    .tag(SidebarItem.history)
             }
         }
     }

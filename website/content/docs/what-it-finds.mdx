@@ -21,8 +21,12 @@ Output your project's tooling recreates on the next build or dev-server start. T
 | Python bytecode cache | any `__pycache__` folder | <Level of="safe" /> |
 | Rust build output | `target` beside a `Cargo.toml` | <Level of="safe" /> |
 | Gradle project cache | `.gradle` beside a Gradle build or settings file | <Level of="safe" /> |
+| Swift package build output | `.build` beside a `Package.swift` | <Level of="safe" /> |
+| Maven build output | `target` beside a `pom.xml` | <Level of="safe" /> |
+| Angular build cache | `.angular` beside an `angular.json` | <Level of="safe" /> |
 | Android build intermediates | `build/intermediates`; built APKs in `build/outputs` are kept | <Level of="safe" /> |
 | Xcode DerivedData | each project folder in `~/Library/Developer/Xcode/DerivedData` | <Level of="safe" /> |
+| Unity project library | `Library` beside a `ProjectSettings` folder; Unity reimports every asset, which can take a long time | <Level of="rebuild" /> |
 
 ## Dependencies
 
@@ -34,6 +38,7 @@ Packages your project installed. Run the install command again before using the 
 | Composer packages | `vendor` beside a `composer.json` | `composer install` | <Level of="rebuild" /> |
 | CocoaPods | `Pods` beside a `Podfile` | `pod install` | <Level of="rebuild" /> |
 | Python virtual environment | `venv`, `.venv` or `env` containing `pyvenv.cfg` | `python -m venv`, then reinstall requirements | <Level of="rebuild" /> |
+| Terraform providers and modules | `.terraform` beside a `.terraform.lock.hcl` | `terraform init` | <Level of="rebuild" /> |
 
 <Callout>Packages that tools installed for themselves are skipped: anything in a hidden folder in your home (such as `~/.vscode/extensions` or `~/.composer`), in `~/Library`, or in system and Homebrew locations. Deleting those would break the tool, and there is no project to reinstall into.</Callout>
 
@@ -53,8 +58,22 @@ Downloads shared by every project, kept so they need not be fetched again. Delet
 | CocoaPods cache | `~/Library/Caches/CocoaPods` | <Level of="safe" /> |
 | Cargo downloads and sources | `~/.cargo/registry/cache`, `~/.cargo/registry/src` | <Level of="safe" /> |
 | Go build cache | `~/Library/Caches/go-build` | <Level of="safe" /> |
+| npx packages | `~/.npm/_npx` | <Level of="safe" /> |
+| Yarn cache (Berry) | `~/.yarn/berry/cache` | <Level of="safe" /> |
+| Bun cache | `~/.bun/install/cache` | <Level of="safe" /> |
+| Deno cache | `~/Library/Caches/deno` | <Level of="safe" /> |
+| uv cache | `~/.cache/uv` | <Level of="safe" /> |
+| Poetry cache | `~/Library/Caches/pypoetry` | <Level of="safe" /> |
+| Cargo git checkouts | `~/.cargo/git` | <Level of="safe" /> |
+| Swift Package Manager cache | `~/Library/Caches/org.swift.swiftpm` | <Level of="safe" /> |
 | Dart and Flutter packages | `~/.pub-cache`; run `flutter pub get` afterwards | <Level of="rebuild" /> |
 | Playwright browsers | `~/Library/Caches/ms-playwright`; run `npx playwright install` afterwards | <Level of="rebuild" /> |
+| Puppeteer browsers | `~/.cache/puppeteer`; run `npx puppeteer browsers install` afterwards | <Level of="rebuild" /> |
+| Cypress app | `~/Library/Caches/Cypress`; run `npx cypress install` afterwards | <Level of="rebuild" /> |
+| Maven repository | `~/.m2/repository`; artifacts you installed yourself with `mvn install` must be installed again | <Level of="rebuild" /> |
+| Conda package cache | `pkgs` in `~/miniconda3`, `~/anaconda3`, `~/miniforge3`, `~/opt/…` or `~/.conda`; environments keep their files | <Level of="rebuild" /> |
+| Hugging Face models | `~/.cache/huggingface/hub`; each model downloads again when a script loads it | <Level of="rebuild" /> |
+| Ollama models | `~/.ollama/models`; run `ollama pull` for each model again | <Level of="rebuild" /> |
 
 ## App caches and logs
 
@@ -62,6 +81,8 @@ Downloads shared by every project, kept so they need not be fetched again. Delet
 | --- | --- | --- |
 | App cache | each folder in `~/Library/Caches`. The app rebuilds it and may start slower once. | <Level of="safe" /> |
 | Logs | each item in `~/Library/Logs`, including crash reports | <Level of="safe" /> |
+| Editor caches | `Cache`, `CachedData`, `CachedExtensionVSIXs`, `Code Cache` and `GPUCache` in VS Code, Cursor, Windsurf and VSCodium's Application Support folder. Settings and extensions are kept. | <Level of="safe" /> |
+| Gradle daemon logs | `~/.gradle/daemon` | <Level of="safe" /> |
 
 If the app a cache belongs to is running, the item shows a warning. Quit the app first.
 
@@ -72,6 +93,11 @@ If the app a cache belongs to is running, the item shows a warning. Quit the app
 | Android emulator snapshots | `snapshots` inside an emulator folder | The emulator cold-boots once | <Level of="safe" /> |
 | Android emulator user data | `userdata-qemu.img` in an emulator folder | The emulator starts as if factory reset | <Level of="personal" /> |
 | iOS device support | each version in `~/Library/Developer/Xcode/iOS DeviceSupport` | Copied again when that device is connected | <Level of="rebuild" /> |
+| watchOS, tvOS and visionOS device support | each version in the matching `DeviceSupport` folder | Copied again when that device is connected | <Level of="rebuild" /> |
+| Android system images | each version in `~/Library/Android/sdk/system-images` | Emulators using it won't start until you download it again in the SDK Manager | <Level of="rebuild" /> |
+| Android tools cache | `~/.android/cache` | Downloaded again when needed | <Level of="safe" /> |
+| Flutter SDK versions | each version in `~/fvm/versions` | Run `fvm install` in projects that use it | <Level of="rebuild" /> |
+| Xcode archives | each archive in `~/Library/Developer/Xcode/Archives` | That build can't be exported, resubmitted or used to symbolicate crash reports | <Level of="personal" /> |
 | Simulator caches | `~/Library/Developer/CoreSimulator/Caches` | Recreated when needed | <Level of="safe" /> |
 
 ## App leftovers

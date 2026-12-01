@@ -35,6 +35,13 @@ public enum DependencyRules {
                 reason: "A Python virtual environment with its installed packages.",
                 consequence: "Recreate it with python -m venv and reinstall the project's requirements."
             ),
+            NamedEntryRule(
+                id: "deps.terraform", title: "Terraform providers and modules", names: [".terraform"],
+                siblingMarkers: [".terraform.lock.hcl"],
+                excludedPrefixes: excluded, category: .dependencies, level: .rebuild,
+                reason: "Providers and modules downloaded by terraform init. State files are kept beside it, not inside.",
+                consequence: "Run terraform init in the project before planning or applying again."
+            ),
         ]
     }
 }

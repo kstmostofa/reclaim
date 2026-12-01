@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **History** in the sidebar: space reclaimed in total and this month, every run by month, and each item with the reason anything failed. Show the log in Finder or clear it.
+- **Your own rules** in Settings › Rules: a name, a path pattern and a level, with a live path tester, reordering, and import and export as JSON.
+- **More rules:** Swift package `.build`, Maven `target`, Angular `.angular`, Unity `Library`, Terraform `.terraform`; npx, Yarn Berry, Bun, Deno, uv, Poetry, Cargo git, SwiftPM, Maven, Conda, Puppeteer and Cypress caches; Hugging Face and Ollama models; VS Code, Cursor, Windsurf and VSCodium caches; Gradle daemon logs; watchOS, tvOS and visionOS device support, Android system images and tools cache, FVM Flutter versions and Xcode archives.
+
+### Changed
+- Sizes read "0 KB" instead of "Zero KB".
+
 ## 1.0.0
 
 The first release of Reclaim, a free, open-source Mac storage cleaner for developers. Download `Reclaim.dmg` and drag Reclaim to Applications; `Reclaim.zip` holds the same app.

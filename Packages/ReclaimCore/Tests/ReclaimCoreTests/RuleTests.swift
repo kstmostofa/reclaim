@@ -115,6 +115,77 @@ import Testing
         #expect(found == Dictionary(uniqueKeysWithValues: expected.map { (fx.path(home + "/" + $0.key), $0.value) }))
     }
 
+    /// The rules added in 1.1: more toolchains, editors, models and mobile tooling, plus look-alikes.
+    @Test func moreToolRules() async throws {
+        let fx = try Fixture()
+        let home = "home"
+        // Projects.
+        try fx.file("swift/Package.swift")
+        try fx.file("swift/.build/debug/x")
+        try fx.file("java/pom.xml")
+        try fx.file("java/target/classes/A.class")
+        try fx.file("ng/angular.json")
+        try fx.file("ng/.angular/cache/x")
+        try fx.file("game/ProjectSettings/ProjectVersion.txt")
+        try fx.file("game/Assets/scene.unity")
+        try fx.file("game/Library/ArtifactDB")
+        try fx.file("infra/.terraform.lock.hcl")
+        try fx.file("infra/.terraform/providers/x")
+        try fx.file("infra/terraform.tfstate")
+        // Look-alikes.
+        try fx.file("plain/target/x")
+        try fx.file("plain/.build/x")
+        try fx.file("plain/Library/x")
+        try fx.file("plain/.terraform/x")
+        // Home.
+        try fx.file("\(home)/.npm/_npx/abc/x")
+        try fx.file("\(home)/.bun/install/cache/x")
+        try fx.file("\(home)/.cache/uv/x")
+        try fx.file("\(home)/.cache/huggingface/hub/models--x/x")
+        try fx.file("\(home)/.cache/puppeteer/chrome/x")
+        try fx.file("\(home)/.ollama/models/blobs/x")
+        try fx.file("\(home)/.m2/repository/org/x.jar")
+        try fx.file("\(home)/miniconda3/pkgs/numpy/x")
+        try fx.file("\(home)/miniconda3/envs/ml/x")
+        try fx.file("\(home)/.gradle/daemon/8.5/daemon.log")
+        try fx.file("\(home)/Library/Caches/pypoetry/x")
+        try fx.file("\(home)/Library/Application Support/Code/CachedData/x")
+        try fx.file("\(home)/Library/Application Support/Code/User/settings.json")
+        try fx.file("\(home)/Library/Developer/Xcode/Archives/2026-11-01/App.xcarchive/x")
+        try fx.file("\(home)/Library/Developer/Xcode/watchOS DeviceSupport/11.0/x")
+        try fx.file("\(home)/Library/Android/sdk/system-images/android-34/x")
+        try fx.file("\(home)/fvm/versions/3.24.0/x")
+
+        let result = try await DiskScanner.fixture(home: fx.path(home)).scan(root: fx.root)
+        let found = Dictionary(uniqueKeysWithValues: result.suggestions().map { ($0.path, $0.match.ruleID) })
+        var expected: [String: String] = [
+            "swift/.build": "build.swiftPM",
+            "java/target": "build.mavenTarget",
+            "ng/.angular": "build.angular",
+            "game/Library": "build.unityLibrary",
+            "infra/.terraform": "deps.terraform",
+        ]
+        let homeExpected: [String: String] = [
+            ".npm/_npx": "pm.npx",
+            ".bun/install/cache": "pm.bun",
+            ".cache/uv": "pm.uv",
+            ".cache/huggingface/hub": "pm.huggingFace",
+            ".cache/puppeteer": "pm.puppeteer",
+            ".ollama/models": "pm.ollama",
+            ".m2/repository": "pm.maven",
+            "miniconda3/pkgs": "pm.conda",
+            ".gradle/daemon": "app.gradleDaemon",
+            "Library/Caches/pypoetry": "pm.poetry",
+            "Library/Application Support/Code/CachedData": "app.editorCache",
+            "Library/Developer/Xcode/Archives/2026-11-01": "mobile.xcodeArchives",
+            "Library/Developer/Xcode/watchOS DeviceSupport/11.0": "mobile.watchOSDeviceSupport",
+            "Library/Android/sdk/system-images/android-34": "mobile.androidSystemImages",
+            "fvm/versions/3.24.0": "mobile.fvmVersions",
+        ]
+        for (path, id) in homeExpected { expected[home + "/" + path] = id }
+        #expect(found == Dictionary(uniqueKeysWithValues: expected.map { (fx.path($0.key), $0.value) }))
+    }
+
     @Test func safetyLevelsDrivePreselection() {
         #expect(SafetyLevel.safe.isPreselected)
         #expect(!SafetyLevel.rebuild.isPreselected)

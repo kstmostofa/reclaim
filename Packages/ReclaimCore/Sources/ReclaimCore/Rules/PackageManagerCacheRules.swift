@@ -17,6 +17,14 @@ public enum PackageManagerCacheRules {
             ("pm.cargoRegistryCache", "Cargo download cache", "/.cargo/registry/cache"),
             ("pm.cargoRegistrySrc", "Cargo extracted sources", "/.cargo/registry/src"),
             ("pm.goBuild", "Go build cache", "/Library/Caches/go-build"),
+            ("pm.npx", "npx packages", "/.npm/_npx"),
+            ("pm.yarnBerry", "Yarn cache", "/.yarn/berry/cache"),
+            ("pm.bun", "Bun cache", "/.bun/install/cache"),
+            ("pm.deno", "Deno cache", "/Library/Caches/deno"),
+            ("pm.uv", "uv cache", "/.cache/uv"),
+            ("pm.poetry", "Poetry cache", "/Library/Caches/pypoetry"),
+            ("pm.cargoGit", "Cargo git checkouts", "/.cargo/git"),
+            ("pm.swiftPM", "Swift Package Manager cache", "/Library/Caches/org.swift.swiftpm"),
         ]
         var rules: [any Rule] = safe.map { id, title, suffix in
             LocationRule(
@@ -37,6 +45,42 @@ public enum PackageManagerCacheRules {
             category: .packageManagerCache, level: .rebuild,
             reason: "Browser builds downloaded for Playwright tests.",
             consequence: "Run npx playwright install before running browser tests again."
+        ))
+        rules.append(LocationRule(
+            id: "pm.maven", title: "Maven repository", path: home + "/.m2/repository",
+            category: .packageManagerCache, level: .rebuild,
+            reason: "Every Maven artifact downloaded for Java and Kotlin projects, plus anything you installed with mvn install.",
+            consequence: "Downloaded again on the next build; artifacts you built and installed yourself must be installed again."
+        ))
+        for root in ["/miniconda3", "/anaconda3", "/miniforge3", "/opt/anaconda3", "/opt/miniconda3", "/.conda"] {
+            rules.append(LocationRule(
+                id: "pm.conda", title: "Conda package cache", path: home + root + "/pkgs",
+                category: .packageManagerCache, level: .rebuild,
+                reason: "Package archives and extracted copies kept by conda. Environments keep their own files.",
+                consequence: "Conda downloads packages again when you create or update an environment."
+            ))
+        }
+        let browsers: [(String, String, String, String)] = [
+            ("pm.puppeteer", "Puppeteer browsers", "/.cache/puppeteer", "Run npx puppeteer browsers install before running browser tests again."),
+            ("pm.cypress", "Cypress app", "/Library/Caches/Cypress", "Run npx cypress install before running Cypress again."),
+        ]
+        for (id, title, suffix, consequence) in browsers {
+            rules.append(LocationRule(
+                id: id, title: title, path: home + suffix, category: .packageManagerCache, level: .rebuild,
+                reason: "Browser builds downloaded for automated tests.", consequence: consequence
+            ))
+        }
+        rules.append(LocationRule(
+            id: "pm.huggingFace", title: "Hugging Face models", path: home + "/.cache/huggingface/hub",
+            category: .packageManagerCache, level: .rebuild,
+            reason: "Models and datasets downloaded by Hugging Face libraries.",
+            consequence: "Each model downloads again the first time a script loads it, which can be many gigabytes."
+        ))
+        rules.append(LocationRule(
+            id: "pm.ollama", title: "Ollama models", path: home + "/.ollama/models",
+            category: .packageManagerCache, level: .rebuild,
+            reason: "Local language models pulled with Ollama.",
+            consequence: "Run ollama pull for each model you want to use again."
         ))
         return rules
     }

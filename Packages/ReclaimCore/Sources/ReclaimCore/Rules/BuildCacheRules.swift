@@ -17,6 +17,15 @@ public enum BuildCacheRules {
             named("build.rustTarget", "Rust build output", "target", markers: ["Cargo.toml"]),
             named("build.gradleProject", "Gradle project cache", ".gradle",
                   markers: ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]),
+            named("build.swiftPM", "Swift package build output", ".build", markers: ["Package.swift"]),
+            named("build.mavenTarget", "Maven build output", "target", markers: ["pom.xml"]),
+            named("build.angular", "Angular build cache", ".angular", markers: ["angular.json"]),
+            NamedEntryRule(
+                id: "build.unityLibrary", title: "Unity project library", names: ["Library"], siblingMarkers: ["ProjectSettings"],
+                category: .buildCache, level: .rebuild,
+                reason: "Unity's imported assets and caches for this project. Your assets and scenes are elsewhere.",
+                consequence: "Unity reimports every asset the next time the project is opened, which can take a long time."
+            ),
             NamedEntryRule(
                 id: "build.androidIntermediates", title: "Android build intermediates",
                 names: ["intermediates"], parentName: "build",

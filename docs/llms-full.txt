@@ -240,6 +240,7 @@ The sidebar has one entry per kind of suggestion, with its total size. [What it 
 - **Sort** by clicking a column header, and **filter** with the search field (<kbd>⌘</kbd> <kbd>F</kbd>).
 - **Select All Safe** ticks every Safe item in the list; **Deselect All** unticks the list.
 - **Right-click** rows to tick or untick several at once, or to reveal one in Finder.
+- **Never Suggest This** (right-click) hides an item from every future scan, for things you keep on purpose. **Never Suggest Any “…”** hides everything that rule finds, such as all Hugging Face models. Hidden items are still scanned and shown in the Disk Map; manage them in [Settings › Rules](/docs/settings#rules).
 - **The inspector** on the right explains the selected item: what it is, why it is suggested, what happens after deleting it, and where it is.
 
 <Callout type="warn">
@@ -514,7 +515,11 @@ Your own rules for things Reclaim doesn't know about, such as a project's genera
 - Your rules are checked before the built-in ones, top to bottom; drag to reorder. Untick a rule to turn it off without deleting it.
 - **More › Export Rules…** saves them as JSON to share or back up; **Import Rules…** adds them back.
 
-Protected folders are never deleted, whatever a rule says. Restore Default Settings keeps your rules.
+Protected folders are never deleted, whatever a rule says.
+
+**Never suggested** lists what you hid by right-clicking a suggestion: single items, and kinds such as Any “Hugging Face models”. Hidden items are still scanned, measured and shown in the Disk Map, but never suggested, ticked or cleaned automatically. **Suggest Again** brings one back at the next scan.
+
+Restore Default Settings keeps your rules and hidden items.
 
 ## Automation [#automation]
 

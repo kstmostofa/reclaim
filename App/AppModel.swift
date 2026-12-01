@@ -145,7 +145,7 @@ final class AppModel {
         duplicates = nil
         result = scan
         tree = scan.root
-        suggestions = scan.suggestions()
+        suggestions = scan.suggestions().filter { !isHidden($0) }
         tickable = [:]
         for s in suggestions { tickable[s.path] = s.deletionItem }
         recomputeLargeFiles()
@@ -171,7 +171,41 @@ final class AppModel {
         largeFiles = ScanResult(root: tree, startedAt: result.startedAt, duration: result.duration,
                                 unreadableFolders: result.unreadableFolders)
             .largeFiles(threshold: settings.largeFileThreshold)
+            .filter { !isHidden($0) }
         for s in largeFiles { tickable[s.path] = s.deletionItem }
+    }
+
+    // MARK: Hiding
+
+    /// True for a suggestion the user asked never to see again, by its path or its rule.
+    func isHidden(_ suggestion: Suggestion) -> Bool {
+        settings.hiddenPaths.contains(suggestion.path) || settings.hiddenRules[suggestion.match.ruleID] != nil
+    }
+
+    /// Never suggests these paths again, and takes them out of every list now.
+    func hide(paths: Set<String>) {
+        settings.hiddenPaths += paths.filter { !settings.hiddenPaths.contains($0) }.sorted()
+        removeHidden()
+    }
+
+    /// Never suggests anything this built-in rule finds again.
+    func hide(rule match: RuleMatch) {
+        settings.hiddenRules[match.ruleID] = match.title
+        removeHidden()
+    }
+
+    /// Whether "Never Suggest Any …" makes sense for this suggestion: built-in rules only, since the user can
+    /// turn their own rules off, and not Large Files, which is a size rather than a rule.
+    func canHideRule(of suggestion: Suggestion) -> Bool {
+        suggestion.match.category != .largeFiles && !suggestion.match.ruleID.hasPrefix("custom.")
+    }
+
+    private func removeHidden() {
+        let hidden = Set((suggestions + largeFiles).filter(isHidden).map(\.path))
+        suggestions.removeAll { hidden.contains($0.path) }
+        largeFiles.removeAll { hidden.contains($0.path) }
+        ticked.subtract(hidden)
+        if let inspected, hidden.contains(inspected.path) { self.inspected = nil }
     }
 
     // MARK: Background work

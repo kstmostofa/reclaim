@@ -58,6 +58,7 @@ struct RuleSettings: View {
                 Text("Anything matching a rule is listed under Your Rules at the next scan, at the level you choose. Your rules are checked before the built-in ones, top to bottom; drag to reorder. Protected folders are never deleted, whatever a rule says.")
                     .settingsFootnote()
             }
+            HiddenSection()
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
@@ -150,6 +151,73 @@ struct RuleSettings: View {
         } catch {
             importError = "That file doesn't contain Reclaim rules."
         }
+    }
+}
+
+/// What the user chose never to see suggested: single items, and everything a built-in rule finds.
+private struct HiddenSection: View {
+    @Environment(AppSettings.self) private var settings
+    @State private var selection: String?
+
+    /// Rules first, then paths; a rule's tag is prefixed so it can't clash with a path.
+    private var entries: [(tag: String, title: String, detail: String?, icon: String)] {
+        settings.hiddenRules.sorted { $0.value < $1.value }.map { ("rule:" + $0.key, "Any \u{201C}\($0.value)\u{201D}", nil, "slider.horizontal.3") }
+            + settings.hiddenPaths.map { ("path:" + $0, ($0 as NSString).lastPathComponent, abbreviated($0), "folder") }
+    }
+
+    var body: some View {
+        Section {
+            List(selection: $selection) {
+                ForEach(entries, id: \.tag) { entry in
+                    HStack(spacing: 8) {
+                        Image(systemName: entry.icon).foregroundStyle(.secondary).frame(width: 18)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(entry.title)
+                            if let detail = entry.detail {
+                                Text(detail)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                        }
+                    }
+                    .tag(entry.tag)
+                }
+            }
+            .frame(minHeight: 90)
+            .overlay {
+                if entries.isEmpty {
+                    Text("Nothing hidden").foregroundStyle(.secondary)
+                }
+            }
+            .onDeleteCommand { if let selection { show(selection) } }
+            HStack {
+                Button("Suggest Again") { if let selection { show(selection) } }
+                    .disabled(selection == nil)
+                Spacer()
+                Button("Suggest Everything Again") {
+                    settings.hiddenPaths = []
+                    settings.hiddenRules = [:]
+                    selection = nil
+                }
+                .disabled(entries.isEmpty)
+            }
+        } header: {
+            Text("Never suggested")
+        } footer: {
+            Text("Right-click a suggestion and choose Never Suggest This, or Never Suggest Any of its kind. Hidden items are still scanned and shown in the Disk Map, and are never ticked or cleaned automatically. Suggesting one again takes effect at the next scan.")
+                .settingsFootnote()
+        }
+    }
+
+    private func show(_ tag: String) {
+        if tag.hasPrefix("rule:") {
+            settings.hiddenRules[String(tag.dropFirst(5))] = nil
+        } else {
+            settings.hiddenPaths.removeAll { $0 == String(tag.dropFirst(5)) }
+        }
+        selection = nil
     }
 }
 

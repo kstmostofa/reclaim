@@ -24,6 +24,7 @@ The sidebar has one entry per kind of suggestion, with its total size. [What it 
 - **Sort** by clicking a column header, and **filter** with the search field (<kbd>⌘</kbd> <kbd>F</kbd>).
 - **Select All Safe** ticks every Safe item in the list; **Deselect All** unticks the list.
 - **Right-click** rows to tick or untick several at once, or to reveal one in Finder.
+- **Never Suggest This** (right-click) hides an item from every future scan, for things you keep on purpose. **Never Suggest Any “…”** hides everything that rule finds, such as all Hugging Face models. Hidden items are still scanned and shown in the Disk Map; manage them in [Settings › Rules](/docs/settings#rules).
 - **The inspector** on the right explains the selected item: what it is, why it is suggested, what happens after deleting it, and where it is.
 
 <Callout type="warn">

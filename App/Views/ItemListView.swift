@@ -88,6 +88,15 @@ struct ItemListView: View {
                 Divider()
                 Button("Reveal in Finder") { model.reveal(id) }
             }
+            if !ids.isEmpty {
+                Divider()
+                Button(ids.count == 1 ? "Never Suggest This" : "Never Suggest These \(ids.count) Items") {
+                    model.hide(paths: ids)
+                }
+                if ids.count == 1, let item = items.first(where: { ids.contains($0.id) }), model.canHideRule(of: item) {
+                    Button("Never Suggest Any \u{201C}\(item.match.title)\u{201D}") { model.hide(rule: item.match) }
+                }
+            }
         }
         .searchable(text: $search, placement: .toolbar, prompt: "Filter by name or path")
         .navigationTitle(title)

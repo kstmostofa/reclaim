@@ -33,7 +33,11 @@ Your own rules for things Reclaim doesn't know about, such as a project's genera
 - Your rules are checked before the built-in ones, top to bottom; drag to reorder. Untick a rule to turn it off without deleting it.
 - **More › Export Rules…** saves them as JSON to share or back up; **Import Rules…** adds them back.
 
-Protected folders are never deleted, whatever a rule says. Restore Default Settings keeps your rules.
+Protected folders are never deleted, whatever a rule says.
+
+**Never suggested** lists what you hid by right-clicking a suggestion: single items, and kinds such as Any “Hugging Face models”. Hidden items are still scanned, measured and shown in the Disk Map, but never suggested, ticked or cleaned automatically. **Suggest Again** brings one back at the next scan.
+
+Restore Default Settings keeps your rules and hidden items.
 
 ## Automation [#automation]
 

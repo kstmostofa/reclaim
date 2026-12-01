@@ -77,7 +77,11 @@ final class AppSettings {
     var updatePromptShown: Bool { didSet { defaults.set(updatePromptShown, forKey: "updatePromptShown") } }
     /// A release the user chose to skip; scheduled checks don't mention it again.
     var skippedVersion: String? { didSet { defaults.set(skippedVersion, forKey: "skippedVersion") } }
-    /// The user's own rules, checked before the built-in ones. Kept by Restore Default Settings.
+    /// Items never suggested again, by path. They are still scanned, measured and shown in the Disk Map.
+    var hiddenPaths: [String] { didSet { defaults.set(hiddenPaths, forKey: "hiddenPaths") } }
+    /// Built-in rules whose finds are never suggested, by rule id, with the title to show in Settings.
+    var hiddenRules: [String: String] { didSet { defaults.set(hiddenRules, forKey: "hiddenRules") } }
+    /// The user's own rules, checked before the built-in ones. These and the hidden items are kept by Restore Default Settings.
     var customRules: [CustomRule] {
         didSet { defaults.set(try? JSONEncoder().encode(customRules), forKey: "customRules") }
     }
@@ -101,6 +105,8 @@ final class AppSettings {
         checkForUpdates = defaults.bool(forKey: "checkForUpdates")
         updatePromptShown = defaults.bool(forKey: "updatePromptShown")
         skippedVersion = defaults.string(forKey: "skippedVersion")
+        hiddenPaths = defaults.stringArray(forKey: "hiddenPaths") ?? []
+        hiddenRules = defaults.dictionary(forKey: "hiddenRules") as? [String: String] ?? [:]
         customRules = defaults.data(forKey: "customRules").flatMap { try? JSONDecoder().decode([CustomRule].self, from: $0) } ?? []
     }
 

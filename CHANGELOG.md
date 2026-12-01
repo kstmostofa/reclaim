@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Never Suggest This:** right-click a suggestion to hide it from every future scan, or hide everything a rule finds with Never Suggest Any “…”. Hidden items stay in the Disk Map, are never ticked or auto-cleaned, and are listed in Settings › Rules to bring back.
+
 ## 1.1.0
 
 History, your own rules, 50 more places to look, and an optional update check.

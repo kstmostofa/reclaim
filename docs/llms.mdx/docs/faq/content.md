@@ -75,3 +75,9 @@ The app is not notarized, which requires a paid Apple developer membership. Foll
 ### Does Reclaim send anything over the network? [#does-reclaim-send-anything-over-the-network]
 
 No. It has no account, no analytics and no update check. The scan and your file list stay on your Mac. Its only files are its settings and the [deletion history](/docs/guide#history).
+
+## Support [#support]
+
+### How can I support Reclaim? [#how-can-i-support-reclaim]
+
+Reclaim is free and stays free. If it saved you time or disk space, you can [buy me a coffee](https://buymeacoffee.com/mostofa), [star it on GitHub](https://github.com/kstmostofa/reclaim) or [report a problem](https://github.com/kstmostofa/reclaim/issues). Tips are optional and unlock nothing.

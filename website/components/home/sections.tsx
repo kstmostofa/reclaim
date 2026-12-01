@@ -17,11 +17,12 @@ import {
   Wrench,
   BarChart3,
   Clock,
+  Coffee,
   Plus,
 } from 'lucide-react';
 import { Reveal } from './reveal';
 import { GitHubIcon, LogoMark } from "@/components/logo";
-import { appName, asset, author, downloadUrl, releasesUrl, repoUrl } from '@/lib/shared';
+import { appName, asset, author, coffeeUrl, downloadUrl, releasesUrl, repoUrl } from '@/lib/shared';
 import { cn } from '@/lib/cn';
 import { faqs } from '@/lib/faqs';
 
@@ -373,6 +374,17 @@ export function Cta() {
             Star on GitHub
           </a>
         </div>
+        {coffeeUrl && (
+          <a
+            href={coffeeUrl}
+            target="_blank"
+            rel="noopener"
+            className="mt-8 inline-flex items-center gap-2 text-[17px] text-fd-muted-foreground transition-colors hover:text-fd-foreground"
+          >
+            <Coffee className="size-4" />
+            Free forever. If it saved you a few gigabytes, buy me a coffee.
+          </a>
+        )}
       </Reveal>
     </section>
   );
@@ -382,7 +394,7 @@ export function Footer() {
   const cols = [
     { title: 'Product', links: [['Download', downloadUrl], ['Install', '/docs/install'], ['Release notes', releasesUrl]] },
     { title: 'Docs', links: [['Scan and clean', '/docs/guide'], ['What it finds', '/docs/what-it-finds'], ['FAQ', '/docs/faq']] },
-    { title: 'Project', links: [['Source code', repoUrl], ['Report a problem', `${repoUrl}/issues`], ['License', `${repoUrl}/blob/main/LICENSE`]] },
+    { title: 'Project', links: [['Source code', repoUrl], ['Report a problem', `${repoUrl}/issues`], ['License', `${repoUrl}/blob/main/LICENSE`], ...(coffeeUrl ? [['Buy me a coffee', coffeeUrl]] : [])] },
   ];
   return (
     <footer className="relative overflow-hidden border-t border-fd-border">

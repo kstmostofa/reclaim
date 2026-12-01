@@ -75,6 +75,11 @@ open Reclaim.xcodeproj
 - `brand/`: scripts that draw the icons.
 - `scripts/release.sh`: builds and signs a release as a disk image and a zip.
 
+## Support
+
+Reclaim is free and stays free. If it saved you some disk space, you can
+[buy me a coffee](https://buymeacoffee.com/mostofa) or star the repo.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The website shows renderings of Apple's SF Symbols and macOS pointer, which are not

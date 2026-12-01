@@ -14,6 +14,15 @@ It downloads the latest `Reclaim.dmg`, checks it against its published checksum,
 Apps downloaded in a browser are marked as quarantined, and macOS checks them with Apple before they open. Files downloaded with `curl` are not marked, so there is nothing to allow.
 </Callout>
 
+## Or with Homebrew [#or-with-homebrew]
+
+```sh
+brew trust kstmostofa/tap
+brew install --cask kstmostofa/tap/reclaim-app
+```
+
+Homebrew asks you to trust a tap once before it installs apps from it. Update later with `brew upgrade --cask reclaim-app`. Homebrew marks the download as quarantined, so the first time you still open Reclaim through [Open Anyway](#open-it-the-first-time). For the [`reclaim` command](/docs/cli), run `brew install kstmostofa/tap/reclaim`.
+
 ## Or download the disk image [#or-download-the-disk-image]
 
 <Steps>

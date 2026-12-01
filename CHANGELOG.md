@@ -10,11 +10,11 @@ Rescans in seconds, a `reclaim` command for Terminal and Homebrew, a free-space 
 - **Simulators:** a new screen listing Simulator runtimes and simulators whose runtime is gone, removed with Xcode's `xcrun simctl`.
 - **More rules:** Unreal Engine `Intermediate`, `DerivedDataCache` and `Binaries`; the Go module cache, whose read-only folders Reclaim can now delete.
 - **The `reclaim` command:** `reclaim scan` and `reclaim clean` from Terminal or scripts, with the app's rules, hidden items and excluded folders, JSON output, `--dry-run`, `--untouched <days>` and `--level rebuild`. It asks before deleting, never deletes Personal items, and records its runs in the app's History. Install with `brew install kstmostofa/tap/reclaim`, or from `reclaim-cli.tar.gz` on the release.
-- **Homebrew:** `brew install --cask kstmostofa/tap/reclaim-app` installs the app.
+- **Homebrew:** `brew trust kstmostofa/tap`, then `brew install --cask kstmostofa/tap/reclaim-app` installs the app. Homebrew 7 asks you to trust a tap once before it installs apps from it.
 - **Never Suggest This:** right-click a suggestion to hide it from every future scan, or hide everything a rule finds with Never Suggest Any “…”. Hidden items stay in the Disk Map, are never ticked or auto-cleaned, and are listed in Settings › Rules to bring back.
 
 ### Updating
-- With Check for updates on, Reclaim 1.1.0 shows this version in the sidebar. Or run `curl -fsSL https://reclaim.mostofa.me/install.sh | sh`, or `brew install --cask kstmostofa/tap/reclaim-app`.
+- With Check for updates on, Reclaim 1.1.0 shows this version in the sidebar. Or run `curl -fsSL https://reclaim.mostofa.me/install.sh | sh`, or `brew upgrade --cask reclaim-app` if you installed it with Homebrew.
 - As before, macOS may ask you to Open Anyway again, Full Disk Access may need switching off and on, and the helper asks to be paired again.
 
 ## 1.1.0

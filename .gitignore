@@ -16,3 +16,6 @@ dist/
 
 # Launch posts and images, kept local
 launch/
+
+# The website build; GitHub Actions builds and publishes it
+docs/

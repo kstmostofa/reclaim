@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "export": "next build && node scripts/publish.mjs",
     "preview": "next build && serve out",
     "types:check": "next typegen && tsc --noEmit"
   },

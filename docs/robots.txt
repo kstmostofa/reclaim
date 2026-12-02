@@ -1,4 +1,0 @@
-User-Agent: *
-Allow: /
-
-Sitemap: https://reclaim.mostofa.me/sitemap.xml

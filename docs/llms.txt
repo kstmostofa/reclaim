@@ -1,20 +1,37 @@
-# Docs
+# Reclaim
 
+> Reclaim is a free, open-source Mac storage cleaner for developers. It scans the whole disk, finds build caches, node_modules and other dependencies, package-manager caches, Xcode DerivedData and Simulators, Docker leftovers, app caches and duplicate files, explains what is safe to delete, and frees the space in one click. It also uninstalls apps together with the files they leave in the Library.
+
+- Price: free, MIT License. No account, analytics or paid tier.
+- Requires: macOS 14 Sonoma or later, Apple silicon or Intel.
+- Latest version: 1.3.0
+- Install from Terminal: `curl -fsSL https://reclaim.mostofa.me/install.sh | sh`
+- Install with Homebrew: `brew trust kstmostofa/tap` then `brew install --cask kstmostofa/tap/reclaim-app`
+- Command-line tool: `brew install kstmostofa/tap/reclaim`
+- Download: https://github.com/kstmostofa/reclaim/releases/latest/download/Reclaim.dmg
+- Source code: https://github.com/kstmostofa/reclaim
+- Website: https://reclaim.mostofa.me/
+
+## Docs
 
 - **Get started**
-- [Introduction](/docs): Reclaim is a free, open-source Mac app that finds build caches, dependencies, app caches and Docker leftovers, explains what is safe to delete, and frees the space in one click.
-- [Install](/docs/install): Download the Reclaim disk image for Mac, open it through Privacy & Security the first time, and give it Full Disk Access. Plus updating, uninstalling and building from source.
-- [Scan and clean](/docs/guide): How to scan your Mac with Reclaim, read the Overview, review suggestions by safety level, and delete caches, node_modules and other junk in one click.
+- [Introduction](https://reclaim.mostofa.me/llms.mdx/docs/content.md): Reclaim is a free, open-source Mac app that finds build caches, dependencies and Docker leftovers, explains what is safe to delete, and frees the space.
+- [Install](https://reclaim.mostofa.me/llms.mdx/docs/install/content.md): Install Reclaim on a Mac from Terminal, with Homebrew or from the disk image, open it the first time, and give it Full Disk Access.
+- [Scan and clean](https://reclaim.mostofa.me/llms.mdx/docs/guide/content.md): How to scan your Mac with Reclaim, read the Overview, review suggestions by safety level, and delete caches, node_modules and other junk in one click.
 
 - **Features**
-- [Disk Map and duplicates](/docs/explore): See where your Mac's disk space went with a size-sorted Disk Map, find large files, and remove duplicate files with APFS clones handled correctly.
-- [Uninstall apps](/docs/apps): Uninstall Mac apps together with the caches, preferences, containers and other files they leave in your Library, and find apps you haven't used for months.
-- [Docker and Simulators](/docs/docker): Free disk space used by Docker Desktop, OrbStack and Colima, and by Xcode Simulator runtimes. Reclaim removes them with Docker's and Xcode's own commands.
-- [System and the helper](/docs/system): Delete root-owned system caches, logs, sudo leftovers and local Time Machine snapshots on Mac with Reclaim's optional, locked-down helper.
-- [Menu bar and schedules](/docs/automation): Watch free space from the Mac menu bar, get low-space alerts, and run daily or weekly scans that can auto-clean Safe caches untouched for a day.
-- [Command line](/docs/cli): Scan and clean a Mac from Terminal with the reclaim command, using the app's rules, hidden items and excluded folders. JSON output for scripts.
+- [Disk Map and duplicates](https://reclaim.mostofa.me/llms.mdx/docs/explore/content.md): See where your Mac's disk space went with a size-sorted Disk Map, find large files, and remove duplicate files with APFS clones handled correctly.
+- [Uninstall apps](https://reclaim.mostofa.me/llms.mdx/docs/apps/content.md): Uninstall Mac apps together with the caches, preferences, containers and other files they leave in your Library, and find apps you haven't used for months.
+- [Docker and Simulators](https://reclaim.mostofa.me/llms.mdx/docs/docker/content.md): Free disk space used by Docker Desktop, OrbStack and Colima, and by Xcode Simulator runtimes. Reclaim removes them with Docker's and Xcode's own commands.
+- [System and the helper](https://reclaim.mostofa.me/llms.mdx/docs/system/content.md): Delete root-owned system caches, logs, sudo leftovers and local Time Machine snapshots on Mac with Reclaim's optional, locked-down helper.
+- [Menu bar and schedules](https://reclaim.mostofa.me/llms.mdx/docs/automation/content.md): Watch free space from the Mac menu bar, get low-space alerts, and run daily or weekly scans that can auto-clean Safe caches untouched for a day.
+- [Command line](https://reclaim.mostofa.me/llms.mdx/docs/cli/content.md): Scan and clean a Mac from Terminal with the reclaim command, using the app's rules, hidden items and excluded folders. JSON output for scripts.
 
 - **Reference**
-- [Settings](/docs/settings): Every Reclaim setting explained, from Trash mode and scan scope to thresholds, excluded folders, the menu bar, schedules, auto-clean, low-space alerts and accent colour.
-- [What it finds](/docs/what-it-finds): Every folder Reclaim suggests deleting on a Mac, including .next, node_modules, vendor, DerivedData, Gradle, npm and pip caches, Docker and system junk.
-- [FAQ](/docs/faq): Answers about Reclaim for Mac, covering why there is no confirmation, protected folders, sizes compared with Finder, Full Disk Access, the root helper and privacy.
+- [Settings](https://reclaim.mostofa.me/llms.mdx/docs/settings/content.md): Every Reclaim setting explained, from Trash mode and scan scope to thresholds, excluded folders, the menu bar, schedules, auto-clean, low-space alerts and accent colour.
+- [What it finds](https://reclaim.mostofa.me/llms.mdx/docs/what-it-finds/content.md): Every folder Reclaim suggests deleting on a Mac, including .next, node_modules, vendor, DerivedData, Gradle, npm and pip caches, Docker and system junk.
+- [FAQ](https://reclaim.mostofa.me/llms.mdx/docs/faq/content.md): Answers about Reclaim for Mac, covering why there is no confirmation, protected folders, sizes compared with Finder, Full Disk Access, the root helper and privacy.
+
+## Optional
+
+- [All docs in one file](https://reclaim.mostofa.me/llms-full.txt): every docs page above, in full.

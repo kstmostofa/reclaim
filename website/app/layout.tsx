@@ -11,7 +11,7 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', displ
 const khand = Khand({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-khand', display: 'swap' });
 
 const description =
-  'Reclaim finds build caches, node_modules, app caches, Docker leftovers and duplicate files on your Mac, explains what is safe to delete, and frees the space in one click.';
+  'Free, open-source Mac cleaner for developers. Finds build caches, node_modules and Docker leftovers, explains what is safe to delete, and frees the space.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(`${siteUrl}/`),
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description,
   applicationName: appName,
   authors: [{ name: author }],
-  keywords: ['mac cleaner', 'disk space', 'node_modules', 'Xcode DerivedData', 'Docker cleanup', 'developer tools', 'macOS', 'open source'],
+  keywords: ['mac cleaner', 'mac storage cleaner', 'free up disk space mac', 'delete node_modules', 'Xcode DerivedData', 'Docker cleanup', 'mac app uninstaller', 'developer tools', 'macOS', 'open source'],
   alternates: { canonical: './' },
   openGraph: { type: 'website', siteName: appName, locale: 'en_US', title: `${appName} — ${tagline}`, description, url: './' },
   twitter: { card: 'summary_large_image', title: `${appName} — ${tagline}`, description },

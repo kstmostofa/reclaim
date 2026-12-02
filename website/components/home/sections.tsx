@@ -23,6 +23,7 @@ import {
   Bug,
   Lightbulb,
   Heart,
+  PackageX,
 } from 'lucide-react';
 import { Reveal } from './reveal';
 import { GitHubIcon, LogoMark } from "@/components/logo";
@@ -236,7 +237,7 @@ export function Features() {
         >
           Removed with Docker's own commands, never by touching its disk image.
         </Card>
-        <Card className="md:col-span-3" icon={Lock} title="Hard limits, however it's spelled"
+        <Card className="md:col-span-2" icon={Lock} title="Hard limits, however it's spelled"
           visual={
             <div className="flex flex-wrap gap-2">
               {['/System', '~/Documents', '/Users/you', '/tmp/../etc'].map((p) => (
@@ -249,8 +250,11 @@ export function Features() {
         >
           System folders, your home folder and folders like Documents are never deleted as a whole, through symlinks or .. tricks.
         </Card>
-        <Card className="md:col-span-3" icon={EyeOff} title="Private by design" href={repoUrl} linkText="Read the source" delay={0.08}>
+        <Card className="md:col-span-2" icon={EyeOff} title="Private by design" href={repoUrl} linkText="Read the source" delay={0.08}>
           No account, no analytics, and no network access unless you turn on update checks. Your file list stays on your Mac, and the source is on GitHub for anyone to read.
+        </Card>
+        <Card className="md:col-span-2" icon={PackageX} title="Uninstall apps completely" href="/docs/apps" linkText="Uninstalling apps" delay={0.16}>
+          Remove an app with the caches, preferences and containers it leaves in your Library, and find apps you haven't opened in months.
         </Card>
       </div>
     </section>

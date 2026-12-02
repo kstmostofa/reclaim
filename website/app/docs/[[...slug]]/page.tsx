@@ -12,6 +12,7 @@ import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { appName, author, getPageImageUrl, getPageMarkdownUrl, gitConfig, repoUrl, siteUrl } from '@/lib/shared';
+import { docsFile, lastModified } from '@/lib/modified';
 
 /** FAQ structured data from the page's `### question` headings and the paragraphs under them. */
 function faqJsonLd(markdown: string) {
@@ -47,7 +48,10 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       headline: page.data.title,
       description: page.data.description,
       url,
-      author: { '@type': 'Person', name: author },
+      image: `${siteUrl}${getPageImageUrl(page).url}`,
+      dateModified: lastModified(docsFile(page.path))?.toISOString(),
+      inLanguage: 'en',
+      author: { '@type': 'Person', name: author, url: `https://github.com/${gitConfig.user}` },
       about: { '@type': 'SoftwareApplication', name: appName, operatingSystem: 'macOS' },
     },
   ];
@@ -88,7 +92,8 @@ export async function generateMetadata(props: PageProps<'/docs/[[...slug]]'>): P
   return {
     title: page.data.title,
     description: page.data.description,
-    alternates: { canonical: `${page.url}/` },
+    // The page as Markdown, for AI assistants and other tools that read it.
+    alternates: { canonical: `${page.url}/`, types: { 'text/markdown': getPageMarkdownUrl(page).url } },
     openGraph: {
       type: 'article',
       siteName: appName,

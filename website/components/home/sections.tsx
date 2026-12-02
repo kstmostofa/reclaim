@@ -19,6 +19,10 @@ import {
   Clock,
   Coffee,
   Plus,
+  Star,
+  Bug,
+  Lightbulb,
+  Heart,
 } from 'lucide-react';
 import { Reveal } from './reveal';
 import { GitHubIcon, LogoMark } from "@/components/logo";
@@ -354,6 +358,65 @@ export function Faq() {
   );
 }
 
+export function Support() {
+  if (!coffeeUrl) return null;
+  return (
+    <section id="support" className="scroll-mt-24 border-t border-fd-border">
+      <div className="mx-auto max-w-6xl px-6 py-24 md:py-36">
+        <div className="grid gap-12 md:grid-cols-[1.1fr_0.9fr] md:items-center md:gap-20">
+          <Reveal>
+            <Kicker>Support</Kicker>
+            <h2 className="display text-[clamp(3rem,6.4vw,5.5rem)]">Free, and staying that way.</h2>
+            <p className="mt-6 max-w-xl text-[19px] leading-relaxed text-fd-muted-foreground">
+              {appName} has no price, no ads, no account and no tracking, and it never will. It's built and maintained by one
+              developer, {author}. If it gave you back a few gigabytes, a coffee keeps the new rules and
+              releases coming.
+            </p>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <div className="glass-card rounded-3xl p-8 md:p-10">
+              <span className="mb-7 grid size-14 place-items-center rounded-2xl bg-brand text-white">
+                <Coffee className="size-7" strokeWidth={1.8} />
+              </span>
+              <h3 className="text-[30px] leading-tight font-semibold">Buy me a coffee</h3>
+              <p className="mt-3 text-[19px] leading-relaxed text-fd-muted-foreground">
+                A one-off tip of any size through Buy Me a Coffee. No sign-up needed, and every app feature stays free
+                whether you tip or not.
+              </p>
+              <a
+                href={coffeeUrl}
+                target="_blank"
+                rel="noopener"
+                className="glass-tint font-display mt-8 inline-flex h-12 items-center gap-2 rounded-full px-6 text-lg font-semibold"
+              >
+                <Heart className="size-4" />
+                Support {appName}
+                <ArrowRight className="size-4" />
+              </a>
+              <p className="mt-4 text-[15px] text-fd-muted-foreground">{coffeeUrl.replace('https://', '')}</p>
+            </div>
+          </Reveal>
+        </div>
+
+        <Reveal className="mt-20 mb-8">
+          <h3 className="font-display text-[27px] font-semibold">Other ways to help, all free</h3>
+        </Reveal>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card icon={Star} title="Star it on GitHub" href={repoUrl} linkText="Open the repository">
+            Stars help other developers find {appName}.
+          </Card>
+          <Card icon={Bug} title="Report a problem" href={`${repoUrl}/issues/new`} linkText="Open an issue" delay={0.08}>
+            Something wrong, slow or confusing? An issue with what you saw is the fastest way to get it fixed.
+          </Card>
+          <Card icon={Lightbulb} title="Suggest a rule" href={`${repoUrl}/issues/new`} linkText="Suggest one" delay={0.16}>
+            A tool whose cache {appName} doesn't know yet? Tell me where it keeps it and whether it rebuilds itself.
+          </Card>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Cta() {
   return (
     <section className="relative isolate overflow-hidden border-t border-fd-border px-6 py-32 text-center md:py-44">
@@ -376,9 +439,7 @@ export function Cta() {
         </div>
         {coffeeUrl && (
           <a
-            href={coffeeUrl}
-            target="_blank"
-            rel="noopener"
+            href="#support"
             className="mt-8 inline-flex items-center gap-2 text-[17px] text-fd-muted-foreground transition-colors hover:text-fd-foreground"
           >
             <Coffee className="size-4" />
@@ -394,7 +455,7 @@ export function Footer() {
   const cols = [
     { title: 'Product', links: [['Download', downloadUrl], ['Install', '/docs/install'], ['Release notes', releasesUrl]] },
     { title: 'Docs', links: [['Scan and clean', '/docs/guide'], ['What it finds', '/docs/what-it-finds'], ['FAQ', '/docs/faq']] },
-    { title: 'Project', links: [['Source code', repoUrl], ['Report a problem', `${repoUrl}/issues`], ['License', `${repoUrl}/blob/main/LICENSE`], ...(coffeeUrl ? [['Buy me a coffee', coffeeUrl]] : [])] },
+    { title: 'Project', links: [['Source code', repoUrl], ['Report a problem', `${repoUrl}/issues`], ['License', `${repoUrl}/blob/main/LICENSE`], ...(coffeeUrl ? [['Support', '/#support'], ['Buy me a coffee', coffeeUrl]] : [])] },
   ];
   return (
     <footer className="relative overflow-hidden border-t border-fd-border">

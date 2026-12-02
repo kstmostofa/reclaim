@@ -19,6 +19,15 @@ import Testing
         }
         #expect(clean.wholeDisk && clean.maxLevel == .rebuild && clean.untouchedDays == 7 && clean.dryRun && clean.moveToTrash == true)
 
+        guard case .clean(let stale) = try Command.parse(["clean", "--stale-projects", "180"]),
+              case .clean(let staleSafe) = try Command.parse(["clean", "--safe", "--stale-projects", "180"]),
+              case .projects(let projects) = try Command.parse(["projects", "~/code", "--stale", "90", "--json"]) else {
+            Issue.record("not parsed"); return
+        }
+        #expect(stale.staleProjectDays == 180 && stale.maxLevel == .rebuild)
+        #expect(staleSafe.maxLevel == .safe)
+        #expect(projects.path == "~/code" && projects.staleDays == 90 && projects.json)
+
         #expect(throws: UsageError.self) { try Command.parse(["clean", "--level", "personal"]) }
         #expect(throws: UsageError.self) { try Command.parse(["scan", "a", "b"]) }
         #expect(throws: UsageError.self) { try Command.parse(["scan", "a", "--disk"]) }
@@ -103,6 +112,34 @@ import Testing
         args.assumeYes = true
         #expect(await runner.run(.clean(args)) == 0)
         #expect(!FileManager.default.fileExists(atPath: fx.path("home/web/.next")))
+    }
+
+    @Test func cleanStaleProjectsOnly() async throws {
+        let fx = try Fixture()
+        let old = Date().addingTimeInterval(-300 * 86_400)
+        try fx.file("home/old/package.json", modified: old)
+        try fx.file("home/old/node_modules/a/index.js", modified: old)
+        try fx.folder("home/old/node_modules/a", modified: old)
+        try fx.folder("home/old/node_modules", modified: old)
+        try fx.folder("home/old", modified: old)
+        try fx.file("home/fresh/package.json")
+        try fx.file("home/fresh/node_modules/a/index.js")
+
+        var runner = Runner()
+        runner.home = fx.path("home")
+        runner.preferences = { AppPreferences() }
+        runner.showsProgress = false
+        runner.history = HistoryLog(fileURL: URL(fileURLWithPath: fx.path("history.jsonl")))
+        runner.out = { _ in }
+        runner.err = { _ in }
+        var args = CleanArguments()
+        args.staleProjectDays = 180
+        args.maxLevel = .rebuild
+        args.assumeYes = true
+        #expect(await runner.run(.clean(args)) == 0)
+        #expect(!fx.exists("home/old/node_modules"))
+        #expect(fx.exists("home/fresh/node_modules"))
+        #expect(fx.exists("home/old/package.json"))
     }
 
     @Test func scanPrintsJSON() async throws {

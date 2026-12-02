@@ -27,6 +27,15 @@ It lists what can be reclaimed by safety level and kind, then the 20 largest ite
 | `--json` | Print the result as JSON, with each item's path, size, level, rule, reason and what happens after deleting it. |
 | `--no-app-settings` | Ignore the app's rules, hidden items and excluded folders. |
 
+## Projects [#projects]
+
+```sh
+reclaim projects               # every project in your home folder, with when it was last worked on
+reclaim projects --stale 180   # only those untouched for six months
+```
+
+A project is a folder with build output or dependencies, grouped by git repository. Last activity is the later of the last change and the last commit. Add `--json` for scripts.
+
 ## Clean [#clean]
 
 ```sh
@@ -34,6 +43,7 @@ reclaim clean                       # Safe items in your home folder, after aski
 reclaim clean ~/Sites --level rebuild   # also node_modules, vendor, Pods and the like
 reclaim clean --untouched 30 --yes  # Safe items nothing has changed for a month, without asking
 reclaim clean --dry-run             # only show what would go
+reclaim clean --stale-projects 180  # build output and dependencies of projects untouched for six months
 ```
 
 `clean` lists what it will remove and asks before deleting. It deletes Safe items unless you add `--level rebuild`. **Personal items are never deleted from the command line**; review those in the app.
@@ -42,6 +52,7 @@ reclaim clean --dry-run             # only show what would go
 | --- | --- |
 | `--level rebuild` | Also delete Rebuild items, which need a reinstall or download. |
 | `--untouched <days>` | Only items nothing has changed for that many days. |
+| `--stale-projects <days>` | Only build output and dependencies of projects with no change or commit for that many days. Includes Rebuild items such as `node_modules` unless you also pass `--safe`. |
 | `--dry-run`, `-n` | Show what would be deleted, and stop. |
 | `--yes`, `-y` | Don't ask. Needed in scripts and cron jobs, where there is nobody to answer. |
 | `--trash` / `--permanent` | Move to the Trash, or delete permanently, whatever the app is set to. |

@@ -113,3 +113,24 @@ public struct SpaceTrend: Sendable, Equatable {
         return last.free - first.free
     }
 }
+
+/// How free space changed over a recent stretch of time, from the space log.
+public struct SpaceChange: Sendable, Equatable {
+    public var from: SpaceSample
+    public var to: SpaceSample
+
+    /// Bytes of free space gained; negative when space was used up.
+    public var freed: Int64 { to.free - from.free }
+
+    /// From the sample nearest `period` ago to the newest one. Nil without at least two samples, or when the
+    /// oldest is too recent to say anything about the period (under half of it).
+    public static func over(_ period: TimeInterval, in samples: [SpaceSample], now: Date = Date()) -> SpaceChange? {
+        guard let latest = samples.max(by: { $0.date < $1.date }) else { return nil }
+        let start = now.addingTimeInterval(-period)
+        guard let from = samples.filter({ $0.date < latest.date })
+            .min(by: { abs($0.date.timeIntervalSince(start)) < abs($1.date.timeIntervalSince(start)) }),
+            latest.date.timeIntervalSince(from.date) >= period / 2
+        else { return nil }
+        return SpaceChange(from: from, to: latest)
+    }
+}

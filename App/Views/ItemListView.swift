@@ -214,6 +214,7 @@ struct InspectorView: View {
 
 func abbreviated(_ path: String) -> String {
     let home = NSHomeDirectory()
+    if path == home { return "~" }
     return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
 }
 

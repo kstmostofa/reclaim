@@ -64,6 +64,10 @@ final class AppSettings {
     var largeFileThresholdMB: Int { didSet { defaults.set(largeFileThresholdMB, forKey: "largeFileThresholdMB") } }
     var downloadsAgeDays: Int { didSet { defaults.set(downloadsAgeDays, forKey: "downloadsAgeDays") } }
     var showMenuBar: Bool { didSet { defaults.set(showMenuBar, forKey: "showMenuBar") } }
+    /// Free space as text next to the menu-bar icon.
+    var menuBarShowsFreeSpace: Bool { didSet { defaults.set(menuBarShowsFreeSpace, forKey: "menuBarShowsFreeSpace") } }
+    /// A notification once a week with how free space changed and what the last scan found. Off by default.
+    var weeklySummary: Bool { didSet { defaults.set(weeklySummary, forKey: "weeklySummary") } }
     var schedule: ScanSchedule { didSet { defaults.set(schedule.rawValue, forKey: "schedule") } }
     /// Off by default: the only time Reclaim deletes something nobody ticked at that moment.
     var autoClean: Bool { didSet { defaults.set(autoClean, forKey: "autoClean") } }
@@ -98,6 +102,8 @@ final class AppSettings {
         downloadsAgeDays = defaults.object(forKey: "downloadsAgeDays") as? Int ?? OldDownloadsRule.defaultDays
         duplicateMinimumMB = defaults.object(forKey: "duplicateMinimumMB") as? Int ?? 1
         showMenuBar = defaults.object(forKey: "showMenuBar") as? Bool ?? true
+        menuBarShowsFreeSpace = defaults.bool(forKey: "menuBarShowsFreeSpace")
+        weeklySummary = defaults.bool(forKey: "weeklySummary")
         schedule = ScanSchedule(rawValue: defaults.string(forKey: "schedule") ?? "") ?? .off
         autoClean = defaults.bool(forKey: "autoClean")
         lowSpaceWarning = defaults.object(forKey: "lowSpaceWarning") as? Bool ?? true
@@ -131,7 +137,7 @@ final class AppSettings {
 
     func resetToDefaults() {
         for key in ["accent", "customAccentHex", "appearance", "moveToTrash", "preselectSafe", "scanScope",
-                    "excludedFolders", "largeFileThresholdMB", "downloadsAgeDays", "duplicateMinimumMB", "showMenuBar", "schedule", "autoClean",
+                    "excludedFolders", "largeFileThresholdMB", "downloadsAgeDays", "duplicateMinimumMB", "showMenuBar", "menuBarShowsFreeSpace", "weeklySummary", "schedule", "autoClean",
                     "lowSpaceWarning", "lowSpaceThresholdGB", "checkForUpdates", "skippedVersion"] {
             defaults.removeObject(forKey: key)
         }
@@ -147,6 +153,8 @@ final class AppSettings {
         downloadsAgeDays = fresh.downloadsAgeDays
         duplicateMinimumMB = fresh.duplicateMinimumMB
         showMenuBar = fresh.showMenuBar
+        menuBarShowsFreeSpace = fresh.menuBarShowsFreeSpace
+        weeklySummary = fresh.weeklySummary
         schedule = fresh.schedule
         autoClean = fresh.autoClean
         lowSpaceWarning = fresh.lowSpaceWarning

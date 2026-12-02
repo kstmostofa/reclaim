@@ -36,7 +36,8 @@ struct HistoryView: View {
                 Text("The record of past runs is removed. Nothing on your disk changes.")
             }
             .task {
-                if model.historyRuns == nil { model.loadHistory() }
+                // Reloaded each time, so runs of the reclaim command in Terminal show up too.
+                model.loadHistory()
             }
     }
 

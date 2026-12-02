@@ -29,9 +29,11 @@ happens if you delete it, and removes what you tick in one click.
 - **One-click delete** with no confirmation per file, or Move to Trash if you prefer. Protected folders can never be
   deleted.
 - **Disk Map, Large Files and Duplicates**, with hard links and APFS clones handled correctly.
+- **Projects:** every project's build output and dependencies, grouped by git repository, to clean the ones you haven't touched in months.
+- **Uninstall apps** together with the caches, preferences and containers they leave in your Library.
 - **Docker and OrbStack** clean-up through Docker's own commands.
 - **System junk** through an optional root helper that answers only to Reclaim.
-- **Menu bar, schedules and low-space alerts.**
+- **Menu bar, schedules, low-space alerts and an optional weekly summary.**
 - **A `reclaim` command** for Terminal and scripts: `brew install kstmostofa/tap/reclaim`. [How it works](https://reclaim.mostofa.me/docs/cli).
 - **Private:** no account, no analytics, and no network access unless you turn on the weekly update check.
 

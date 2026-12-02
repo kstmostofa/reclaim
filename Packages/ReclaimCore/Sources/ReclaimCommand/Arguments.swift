@@ -5,6 +5,7 @@ import ReclaimCore
 public enum Command: Equatable, Sendable {
     case scan(ScanArguments)
     case clean(CleanArguments)
+    case projects(ProjectArguments)
     case help(topic: String?)
     case version
 }
@@ -23,6 +24,17 @@ public struct ScanArguments: Equatable, Sendable {
     public init() {}
 }
 
+public struct ProjectArguments: Equatable, Sendable {
+    public var path: String?
+    public var wholeDisk = false
+    public var json = false
+    /// Only projects with no change or commit for this many days.
+    public var staleDays: Int?
+    public var useAppSettings = true
+
+    public init() {}
+}
+
 public struct CleanArguments: Equatable, Sendable {
     public var path: String?
     public var wholeDisk = false
@@ -31,6 +43,8 @@ public struct CleanArguments: Equatable, Sendable {
     public var maxLevel: SafetyLevel = .safe
     /// Only items nothing has changed for this many days.
     public var untouchedDays: Int?
+    /// Only build output and dependencies of projects with no change or commit for this many days.
+    public var staleProjectDays: Int?
     public var dryRun = false
     /// Nil follows the app's Move to Trash setting.
     public var moveToTrash: Bool?
@@ -79,6 +93,7 @@ extension Command {
         case "clean":
             if args.contains(where: { $0 == "-h" || $0 == "--help" }) { return .help(topic: "clean") }
             var clean = CleanArguments()
+            var levelChosen = false
             while let arg = args.popFirst() {
                 switch arg {
                 case "--json": clean.json = true
@@ -88,18 +103,47 @@ extension Command {
                 case "--trash": clean.moveToTrash = true
                 case "--permanent": clean.moveToTrash = false
                 case "--no-app-settings": clean.useAppSettings = false
-                case "--safe": clean.maxLevel = .safe
-                case "--level": clean.maxLevel = try level(args.popFirst(), allowPersonal: false)
+                case "--safe":
+                    clean.maxLevel = .safe
+                    levelChosen = true
+                case "--level":
+                    clean.maxLevel = try level(args.popFirst(), allowPersonal: false)
+                    levelChosen = true
                 case "--untouched":
                     guard let value = args.popFirst().flatMap(Int.init), value >= 0 else {
                         throw UsageError("--untouched needs a number of days.")
                     }
                     clean.untouchedDays = value
+                case "--stale-projects":
+                    guard let value = args.popFirst().flatMap(Int.init), value >= 0 else {
+                        throw UsageError("--stale-projects needs a number of days.")
+                    }
+                    clean.staleProjectDays = value
                 default: try positional(arg, into: &clean.path)
                 }
             }
             try checkPath(clean.path, wholeDisk: clean.wholeDisk)
+            // A stale project's dependencies are Rebuild items; include them unless a level was given.
+            if clean.staleProjectDays != nil && !levelChosen { clean.maxLevel = .rebuild }
             return .clean(clean)
+        case "projects":
+            if args.contains(where: { $0 == "-h" || $0 == "--help" }) { return .help(topic: "projects") }
+            var projects = ProjectArguments()
+            while let arg = args.popFirst() {
+                switch arg {
+                case "--json": projects.json = true
+                case "--disk": projects.wholeDisk = true
+                case "--no-app-settings": projects.useAppSettings = false
+                case "--stale":
+                    guard let value = args.popFirst().flatMap(Int.init), value >= 0 else {
+                        throw UsageError("--stale needs a number of days.")
+                    }
+                    projects.staleDays = value
+                default: try positional(arg, into: &projects.path)
+                }
+            }
+            try checkPath(projects.path, wholeDisk: projects.wholeDisk)
+            return .projects(projects)
         default:
             throw UsageError("Unknown command \(first). Run reclaim help.")
         }
@@ -131,6 +175,7 @@ public enum Help {
         switch topic {
         case "scan": scan
         case "clean": clean
+        case "projects": projects
         default: general
         }
     }
@@ -141,6 +186,7 @@ public enum Help {
     Usage:
       reclaim scan [folder] [options]    List what can be reclaimed. Never deletes anything.
       reclaim clean [folder] [options]   Delete Safe items (or Rebuild items too), after asking.
+      reclaim projects [folder]          List projects with build output or dependencies, and when each was last worked on.
       reclaim help <command>             Options for one command.
       reclaim version
 
@@ -162,6 +208,18 @@ public enum Help {
       --no-app-settings    Ignore the app's rules, hidden items and excluded folders.
     """
 
+    static let projects = """
+    reclaim projects [folder] [options]
+
+    Lists folders with build output or dependencies, grouped by git repository, with when each was last changed or
+    committed to and how much it holds. Never deletes anything; clean old ones with reclaim clean --stale-projects.
+
+      --stale <days>       Only projects with no change or commit for this many days.
+      --disk               Look on the whole disk instead of a folder.
+      --json               Print the result as JSON.
+      --no-app-settings    Ignore the app's rules, hidden items and excluded folders.
+    """
+
     static let clean = """
     reclaim clean [folder] [options]
 
@@ -170,6 +228,9 @@ public enum Help {
       --level rebuild      Also delete Rebuild items, such as node_modules, which need a reinstall.
                            Personal items are never deleted from the command line.
       --untouched <days>   Only items nothing has changed for this many days.
+      --stale-projects <days>
+                           Only build output and dependencies of projects with no change or commit for this many
+                           days. Includes Rebuild items such as node_modules unless you also pass --safe.
       --dry-run, -n        Show what would be deleted, and stop.
       --yes, -y            Don't ask. Needed when not run from a terminal.
       --trash              Move to the Trash instead of deleting.

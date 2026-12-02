@@ -1,13 +1,57 @@
+# Uninstall apps (/docs/apps)
+
+Dragging an app to the Trash leaves its data behind: settings, caches, containers, logs and sometimes gigabytes in Application Support. **Apps** in the sidebar removes an app together with all of it.
+
+## Finding an app [#finding-an-app]
+
+The list shows the apps in **Applications** (and folders inside it) and in your home folder's **Applications**, with each app's size and when you last used it. Apple's own apps and Reclaim itself are left out.
+
+- **Not used for** in the toolbar shows only apps you haven't used for 3, 6 or 12 months.
+- **Filter apps** finds an app by name or bundle identifier.
+- **Drop an app** onto the window to pick it, wherever it is.
+
+*Last used* comes from Spotlight, or, when Spotlight has no record (after an update, say), from the last time the app saved its settings or data. *Open now* means the app is running.
+
+## What gets removed [#what-gets-removed]
+
+Select an app to see it with everything Reclaim found for it, each with its size and a checkbox:
+
+| Where | What |
+| --- | --- |
+| The app | The `.app` itself |
+| `~/Library/Application Support` | Its data |
+| `~/Library/Caches` | Its caches |
+| `~/Library/Preferences` | Its settings, including per-Mac settings in `ByHost` |
+| `~/Library/Containers`, `Group Containers` | Sandboxed data, for the app and its extensions |
+| `~/Library/Saved Application State` | Window positions |
+| `~/Library/Logs` | Its logs |
+| `~/Library/HTTPStorages`, `WebKit`, `Cookies` | Web data and cookies |
+| `~/Library/LaunchAgents` | Background updaters and helpers that start at login |
+
+Files are matched by the app's **bundle identifier** (such as `com.figma.Desktop`) and the identifiers of its extensions. A few folders named after the app itself, such as `Application Support/Figma`, are marked **Named after the app**; check those before removing them. Files of another installed app are never included, even when its identifier starts the same way.
+
+Untick anything you want to keep, then click **Uninstall…**. Reclaim asks once, then removes the ticked items the way it deletes anything else, following your Trash setting. The run is recorded in [History](/docs/guide#history).
+
+## Things to know [#things-to-know]
+
+- **Quit the app first.** While it is open, Reclaim offers a **Quit** button instead of Uninstall.
+- **Apps owned by root**, such as App Store apps and apps installed with an installer, are moved to the Trash the way Finder does it: macOS asks for an administrator's password.
+- **Only your Library is searched.** Files an installer put in `/Library`, such as system-wide launch daemons, are not removed. Uninstallers that ship with an app remove those.
+- **Leftovers of apps you already removed** show up after a scan under **App Leftovers**.
+
 # Menu bar and schedules (/docs/automation)
 
 ## The menu bar [#the-menu-bar]
 
 <Screenshot src="menu-bar.png" dark="dark-menu-bar.png" narrow alt="The Reclaim menu-bar window with free space, a storage bar, the last scan and Scan Now and Clean Safe Items buttons." />
 
-- **Free space** and a small storage bar, with what the last scan found.
+- **Free space** and a small storage bar, with what the last scan found and how free space changed over the last 7 days.
+- **The three biggest kinds of suggestion**; click one to open it in Reclaim.
 - **Scan Now** starts a scan without opening the window.
 - **Clean Safe Items** deletes every Safe suggestion Reclaim can delete, then shows a notification with the space freed.
 - **Open Reclaim**, Settings and Quit.
+
+When free space is below your [low-space threshold](#low-space-alerts), the icon changes to a drive with a warning sign. Turn on [Show free space next to the icon](/docs/settings#automation) to see the number at all times.
 
 Hide it with [Show Reclaim in the menu bar](/docs/settings#automation). Scheduled scans and alerts keep running while Reclaim is open, even with its window closed.
 
@@ -29,13 +73,17 @@ It follows your Trash setting, is recorded in the history, and a notification te
 
 Reclaim checks free space every few minutes and notifies you once when it drops below your threshold, 10 GB by default, and again only after it has recovered and dropped again.
 
+## Weekly summary [#weekly-summary]
+
+Turn on **Send a weekly summary** in [Automation](/docs/settings#automation) for one notification a week, such as *“6.2 GB of free space was used this week; 41 GB is left. The last scan found 18 GB you could reclaim.”* The first one comes a week after you turn it on. It is off by default.
+
 ## Open at login [#open-at-login]
 
 Turn on **Open at login** in [Automation](/docs/settings#automation) so the menu bar and schedules are always running. If macOS asks you to approve it, Reclaim shows a button to **Login Items** in System Settings.
 
 ## Notifications [#notifications]
 
-The first time you turn on a schedule or low-space alerts, macOS asks whether Reclaim may send notifications. You can change this later in **System Settings › Notifications**.
+The first time you turn on a schedule, low-space alerts or the weekly summary, macOS asks whether Reclaim may send notifications. You can change this later in **System Settings › Notifications**.
 
 # Command line (/docs/cli)
 
@@ -66,6 +114,15 @@ It lists what can be reclaimed by safety level and kind, then the 20 largest ite
 | `--json` | Print the result as JSON, with each item's path, size, level, rule, reason and what happens after deleting it. |
 | `--no-app-settings` | Ignore the app's rules, hidden items and excluded folders. |
 
+## Projects [#projects]
+
+```sh
+reclaim projects               # every project in your home folder, with when it was last worked on
+reclaim projects --stale 180   # only those untouched for six months
+```
+
+A project is a folder with build output or dependencies, grouped by git repository. Last activity is the later of the last change and the last commit. Add `--json` for scripts.
+
 ## Clean [#clean]
 
 ```sh
@@ -73,6 +130,7 @@ reclaim clean                       # Safe items in your home folder, after aski
 reclaim clean ~/Sites --level rebuild   # also node_modules, vendor, Pods and the like
 reclaim clean --untouched 30 --yes  # Safe items nothing has changed for a month, without asking
 reclaim clean --dry-run             # only show what would go
+reclaim clean --stale-projects 180  # build output and dependencies of projects untouched for six months
 ```
 
 `clean` lists what it will remove and asks before deleting. It deletes Safe items unless you add `--level rebuild`. **Personal items are never deleted from the command line**; review those in the app.
@@ -81,6 +139,7 @@ reclaim clean --dry-run             # only show what would go
 | --- | --- |
 | `--level rebuild` | Also delete Rebuild items, which need a reinstall or download. |
 | `--untouched <days>` | Only items nothing has changed for that many days. |
+| `--stale-projects <days>` | Only build output and dependencies of projects with no change or commit for that many days. Includes Rebuild items such as `node_modules` unless you also pass `--safe`. |
 | `--dry-run`, `-n` | Show what would be deleted, and stop. |
 | `--yes`, `-y` | Don't ask. Needed in scripts and cron jobs, where there is nobody to answer. |
 | `--trash` / `--permanent` | Move to the Trash, or delete permanently, whatever the app is set to. |
@@ -160,6 +219,17 @@ The whole scan as folders and files, largest first. Each row has a bar for its s
 - **Tick anything** that is not protected. Protected folders, such as the top level of the disk or your home folder, have a dimmed checkbox.
 - **Badges** mark folders a rule already suggests. A lock means a folder could not be read, so its size is a lower bound.
 - **Small files** under 1 MB are not listed one by one; their total appears below the list.
+
+## Projects [#projects]
+
+Every folder with build output or dependencies, one row per project, so old projects can be cleaned in one go.
+
+- **Grouped by git repository.** Everything inside a repository counts as one project, so a monorepo's packages are together. A folder outside any repository is its own project.
+- **Last activity** is the later of the last change to anything in the project and the last commit or checkout.
+- **Untouched for** shows only projects nobody has worked on for 1, 3, 6 or 12 months. **Tick** then ticks their Safe items, or their Safe and Rebuild items such as `node_modules` and `vendor`.
+- The checkbox on a row ticks all of that project's items; select a row to tick them one by one.
+
+Tooling outside your projects, such as Xcode's DerivedData or package caches in your Library, is not listed here; it stays in its own category. From Terminal, `reclaim projects` lists the same, and `reclaim clean --stale-projects 180` cleans projects untouched for six months. See [Command line](/docs/cli).
 
 ## Large Files [#large-files]
 
@@ -303,7 +373,7 @@ Click **Scan** on the Overview, or press <kbd>⌘</kbd> <kbd>R</kbd>. Reclaim re
 - **Whole disk by default.** To scan only your home folder, change [Scanning › Scan](/docs/settings#scanning).
 - **Real sizes.** Reclaim counts the space files actually use. A 32 GB disk image holding 1 GB counts as 1 GB, and a file with several hard links counts once.
 - **One disk only.** External drives and other volumes are never scanned.
-- **Rescans take seconds.** After a scan, Reclaim watches for changes, and the next **Scan Again** reads only the folders that changed. Once a day, when a setting that affects suggestions changes, or after a scan was stopped, it scans everything again. **Full Scan** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>) does that whenever you like.
+- **Rescans take seconds.** After a scan, Reclaim watches for changes, and the next **Scan Again** reads only the folders that changed. It also keeps the last scan when you quit, so the first scan after opening Reclaim again only reads what changed in the meantime. Once a day, when a setting that affects suggestions changes, or after a scan was stopped, it scans everything again. **Full Scan** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>) does that whenever you like.
 - **Without Full Disk Access**, Desktop, Documents, Downloads, iCloud Drive and other apps' data are skipped, so macOS doesn't pause the scan to ask about each one. [Turn it on](/docs/install#give-it-full-disk-access).
 
 ## The Overview [#the-overview]
@@ -620,11 +690,13 @@ Restore Default Settings keeps your rules and hidden items.
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Show Reclaim in the menu bar | Free space, the last scan, Scan Now and Clean Safe Items in the menu bar. | On |
+| Show free space next to the icon | Free space as text beside the menu-bar icon, updated every minute. | Off |
 | Open at login | Starts Reclaim when you log in, so the menu bar and schedules are always on. | Off |
 | Scan automatically | Never, every day or every week, while Reclaim is open. | Never |
 | Delete Safe items untouched for a day | After each scheduled scan, deletes Safe items nothing changed for 24 hours. [Details](/docs/automation#auto-clean). | Off |
 | Warn when free space is low | A notification once each time free space drops below the threshold. | On |
-| Warn below | The free-space threshold for that warning. | 10 GB |
+| Warn below | The free-space threshold for that warning, and for the menu-bar icon's warning. | 10 GB |
+| Send a weekly summary | A notification once a week with how free space changed and what the last scan found. | Off |
 
 ## Appearance [#appearance]
 

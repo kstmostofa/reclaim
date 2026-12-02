@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import os
 import SwiftUI
 import ReclaimCore
 
@@ -26,7 +27,11 @@ final class AppModel {
     private(set) var result: ScanResult?
     /// The scanned tree, kept up to date as things are deleted.
     private(set) var tree: FileNode?
-    private(set) var suggestions: [Suggestion] = []
+    private(set) var suggestions: [Suggestion] = [] {
+        didSet { recomputeProjects() }
+    }
+    /// Project folders and their build output and dependencies, from the current suggestions.
+    private(set) var projects: [Project] = []
     private(set) var largeFiles: [Suggestion] = []
     private(set) var scanError: String?
     /// Nil until duplicates are searched for after the current scan.
@@ -41,6 +46,11 @@ final class AppModel {
     private(set) var simulatorItems: [SimulatorItem]?
     private(set) var isLoadingSimulators = false
     private(set) var simulatorError: String?
+    /// Installed apps for the uninstaller; nil until the Apps screen first opens.
+    private(set) var apps: [InstalledApp]?
+    /// Each app's size, filled in as they are measured.
+    private(set) var appSizes: [String: Int64] = [:]
+    private(set) var isLoadingApps = false
     /// Nil until checked.
     private(set) var helperStatus: HelperManager.Status?
     private(set) var helperError: String?
@@ -63,6 +73,8 @@ final class AppModel {
     private(set) var historyRuns: [DeletionReport]?
     /// Shows what a deletion could not remove.
     var showDeletionDetails = false
+    /// A screen the menu bar asked the main window to show.
+    var requestedSection: SidebarItem?
 
     /// What each tickable path is, whichever screen it was ticked on.
     @ObservationIgnored private var tickable: [String: DeletionItem] = [:]
@@ -111,11 +123,20 @@ final class AppModel {
     // MARK: Scanning
 
     /// What a scan depends on besides the files themselves. A rescan of changes only is valid while it is the same.
-    private struct ScanConfiguration: Equatable {
+    private struct ScanConfiguration: Equatable, Codable {
         var root: String
         var excluded: Set<String>
         var customRules: [CustomRule]
         var downloadsAgeDays: Int
+
+        /// The same in every launch: sets are written in a fixed order.
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.unkeyedContainer()
+            try container.encode(root)
+            try container.encode(excluded.sorted())
+            try container.encode(customRules)
+            try container.encode(downloadsAgeDays)
+        }
     }
 
     /// A rescan of changes only is trusted for a day; after that a full scan catches what file events can't show,
@@ -157,10 +178,10 @@ final class AppModel {
                 changedFolders = changes.folders
             }
         }
-        if previous == nil { changeTracker.start(watching: root) }
-        let incremental = previous != nil
-        let base = previous
-        let changed = changedFolders
+        // The first scan after launch starts from the scan saved last time, when it is still good.
+        let restore = !full && result == nil && previous == nil && !UserDefaults.standard.bool(forKey: "noSavedScan")
+        if previous == nil && !restore { changeTracker.start(watching: root) }
+        var fullScanDate = lastFullScan
         scanTask = Task {
             let poller = Task {
                 while !Task.isCancelled {
@@ -169,6 +190,14 @@ final class AppModel {
                 }
             }
             defer { poller.cancel() }
+            if restore, let restored = await restoreSavedScan(root: root, configuration: configuration) {
+                previous = restored.snapshot.result
+                changedFolders = restored.changes
+                fullScanDate = restored.snapshot.info.lastFullScan
+            }
+            let incremental = previous != nil
+            let base = previous
+            let changed = changedFolders
             do {
                 let scan = try await Task.detached(priority: .userInitiated) {
                     if let base {
@@ -181,8 +210,10 @@ final class AppModel {
                 lastScanSkippedPrivateFolders = skipPrivate
                 lastScanWasIncremental = incremental
                 lastScanConfiguration = configuration
-                if !incremental { lastFullScan = scan.startedAt }
+                lastFullScan = incremental ? fullScanDate : scan.startedAt
+                Self.log.notice("Scan of \(root, privacy: .private) took \(scan.duration, format: .fixed(precision: 2)) s, \(incremental ? "changes only (\(changed.count) folders)" : "full", privacy: .public)")
                 apply(scan)
+                saveScan(scan, configuration: configuration)
             } catch is CancellationError {
                 // Changes collected for this scan are gone, so the next one must be a full scan.
                 lastFullScan = nil
@@ -198,6 +229,71 @@ final class AppModel {
 
     func cancelScan() {
         scanTask?.cancel()
+    }
+
+    // MARK: Saved scan
+
+    static let log = Logger(subsystem: "io.github.kstmostofa.reclaim", category: "scan")
+
+    /// The last scan, kept so the first scan after launch only looks at what changed while Reclaim wasn't running.
+    static let savedScanURL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent(Bundle.main.bundleIdentifier ?? "io.github.kstmostofa.reclaim")
+        .appendingPathComponent("last-scan.bin")
+
+    /// What a saved scan must match besides the files: the same folder, exclusions and rules, and the same app build,
+    /// since rules change between versions.
+    private static func fingerprint(_ configuration: ScanConfiguration) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let json = (try? encoder.encode(configuration)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        return "\(currentVersion) (\(build)) \(json)"
+    }
+
+    /// Loads the saved scan and replays what changed on disk since it, when the scan is from a full scan under a day
+    /// old, made the same way, and macOS still has every change since. Otherwise starts watching from now for a full
+    /// scan and returns nil.
+    private func restoreSavedScan(root: String, configuration: ScanConfiguration)
+        async -> (snapshot: ScanSnapshot, changes: Set<String>)? {
+        let url = Self.savedScanURL
+        let snapshot = await Task.detached(priority: .userInitiated) { try? ScanSnapshot.read(from: url) }.value
+        let reason: String
+        if let snapshot {
+            if snapshot.root.path != root || snapshot.info.configuration != Self.fingerprint(configuration) {
+                reason = "settings or app version changed"
+            } else if Date().timeIntervalSince(snapshot.info.lastFullScan) >= Self.fullScanInterval {
+                reason = "last full scan over a day ago"
+            } else if snapshot.info.eventDatabase != ScanSnapshot.eventDatabase(for: root) {
+                reason = "file event database changed"
+            } else {
+                changeTracker.start(watching: root, since: snapshot.info.eventID)
+                if await changeTracker.waitForHistory(timeout: .seconds(20)) {
+                    changeTracker.flush()
+                    let changes = changeTracker.take()
+                    if !changes.needsFullScan { return (snapshot, changes.folders) }
+                    reason = "macOS can't list every change since"
+                } else {
+                    reason = "changes since took too long to replay"
+                }
+            }
+        } else {
+            reason = "no saved scan"
+        }
+        Self.log.notice("Saved scan not used: \(reason, privacy: .public)")
+        changeTracker.start(watching: root)
+        return nil
+    }
+
+    /// Saves the scan in the background, with the newest change it already reflects.
+    private func saveScan(_ scan: ScanResult, configuration: ScanConfiguration) {
+        guard let lastFullScan, let database = ScanSnapshot.eventDatabase(for: scan.root.path) else { return }
+        let info = ScanSnapshot.Info(startedAt: scan.startedAt, duration: scan.duration,
+                                     unreadableFolders: scan.unreadableFolders, lastFullScan: lastFullScan,
+                                     eventID: changeTracker.consumedThrough, eventDatabase: database,
+                                     configuration: Self.fingerprint(configuration))
+        let snapshot = ScanSnapshot(info: info, root: scan.root)
+        let url = Self.savedScanURL
+        Task.detached(priority: .utility) { try? snapshot.write(to: url) }
     }
 
     private func apply(_ scan: ScanResult) {
@@ -257,6 +353,16 @@ final class AppModel {
         spaceSamples?.append(sample)
     }
 
+    // MARK: Projects
+
+    private func recomputeProjects() {
+        guard let tree else {
+            projects = []
+            return
+        }
+        projects = ProjectGrouper.projects(from: suggestions, tree: tree)
+    }
+
     // MARK: Hiding
 
     /// True for a suggestion the user asked never to see again, by its path or its rule.
@@ -310,7 +416,9 @@ final class AppModel {
         monitorTask = Task {
             while !Task.isCancelled {
                 checkFreeSpace()
-                try? await Task.sleep(for: .seconds(300))
+                sendWeeklySummaryIfDue()
+                // Every minute, so free space in the menu bar stays current; the space log is written hourly.
+                try? await Task.sleep(for: .seconds(60))
             }
         }
         updateTask = Task {
@@ -400,6 +508,48 @@ final class AppModel {
         Notifier.post(title: "Reclaim freed \(Format.size(report.freedBytes))",
                       body: report.failures.isEmpty ? "Deleted \(report.outcomes.count) Safe items."
                                                     : "\(report.failures.count) items could not be deleted. Open Reclaim for details.")
+    }
+
+    /// True when free space is below the low-space threshold and the warning is on.
+    var isLowOnSpace: Bool {
+        guard settings.lowSpaceWarning, let volume else { return false }
+        return volume.available < Int64(settings.lowSpaceThresholdGB) * 1_000_000_000
+    }
+
+    /// How free space changed over the last 7 days, once the space log is loaded.
+    var weekChange: SpaceChange? {
+        spaceSamples.flatMap { SpaceChange.over(7 * 24 * 3600, in: $0) }
+    }
+
+    /// Once a week, when turned on: how free space changed and what the last scan found.
+    func sendWeeklySummaryIfDue() {
+        guard settings.weeklySummary else { return }
+        let key = "lastWeeklySummary"
+        let now = Date()
+        guard let last = UserDefaults.standard.object(forKey: key) as? Date else {
+            // The first summary comes a week after turning it on, when there is a week to sum up.
+            UserDefaults.standard.set(now, forKey: key)
+            return
+        }
+        guard now.timeIntervalSince(last) >= 7 * 24 * 3600 else { return }
+        UserDefaults.standard.set(now, forKey: key)
+        let spaceLog = spaceLog
+        let reclaimable = lastReclaimable
+        Task {
+            let samples = await Task.detached(priority: .utility) { spaceLog.load() }.value
+            let change = SpaceChange.over(7 * 24 * 3600, in: samples)
+            var lines: [String] = []
+            if let change {
+                lines.append(change.freed >= 0
+                             ? "Free space grew by \(Format.size(change.freed)) this week, to \(Format.size(change.to.free))."
+                             : "\(Format.size(-change.freed)) of free space was used this week; \(Format.size(change.to.free)) is left.")
+            }
+            if let reclaimable, reclaimable > 0 {
+                lines.append("The last scan found \(Format.size(reclaimable)) you could reclaim.")
+            }
+            guard !lines.isEmpty else { return }
+            Notifier.post(title: "Your week in storage", body: lines.joined(separator: " "))
+        }
     }
 
     func checkFreeSpace() {
@@ -676,7 +826,7 @@ final class AppModel {
     /// Deletes `items`, sending each to Docker, the helper or the file deleter, then updates every list and
     /// the history. Progress shows in the deletion sheet when one is open.
     @discardableResult
-    func runDeletion(_ items: [DeletionItem]) async -> DeletionReport {
+    func runDeletion(_ items: [DeletionItem], prior: [DeletionOutcome] = []) async -> DeletionReport {
         let deleter = Deleter(mode: settings.moveToTrash ? .trash : .permanent)
         // Docker items are removed by Docker, snapshots by the helper; everything else is a file or folder.
         let dockerByPath = Dictionary(uniqueKeysWithValues: dockerItems.map { ($0.path, $0) })
@@ -721,6 +871,7 @@ final class AppModel {
                 }
             }
         }
+        report.outcomes.insert(contentsOf: prior, at: 0)
         report.outcomes += await docker.remove(dockerItems) { outcome in
             Task { @MainActor in
                 self.deletion?.done += 1
@@ -752,6 +903,80 @@ final class AppModel {
         if !simulatorItems.isEmpty { refreshSimulators() }
         if !snapshotItems.isEmpty { refreshHelper() }
         return report
+    }
+
+    // MARK: Uninstalling apps
+
+    /// Lists installed apps, then measures them one by one in the background.
+    func loadApps() {
+        guard !isLoadingApps else { return }
+        isLoadingApps = true
+        let ownID = Bundle.main.bundleIdentifier ?? ""
+        Task {
+            let list = await Task.detached(priority: .userInitiated) {
+                AppUninstaller.installedApps(excluding: [ownID])
+            }.value
+            apps = list
+            isLoadingApps = false
+            for app in list where appSizes[app.path] == nil {
+                let path = app.path
+                appSizes[path] = await Task.detached(priority: .utility) { SizeMeasurer.allocatedSize(of: path) }.value
+            }
+        }
+    }
+
+    /// Adds an app dropped onto the window to the list, if it is one and isn't there yet.
+    func addApp(at path: String) -> InstalledApp? {
+        guard let app = AppUninstaller.app(at: path) else { return nil }
+        if apps?.contains(where: { $0.path == app.path }) != true {
+            apps = (apps ?? []) + [app]
+            Task {
+                appSizes[path] = await Task.detached(priority: .utility) { SizeMeasurer.allocatedSize(of: path) }.value
+            }
+        }
+        return app
+    }
+
+    /// The app and everything it keeps in the Library, measured.
+    func files(of app: InstalledApp) async -> [AppFile] {
+        let others = Set((apps ?? []).map(\.bundleID))
+        return await Task.detached(priority: .userInitiated) { AppUninstaller.files(of: app, otherApps: others) }.value
+    }
+
+    func isRunning(_ app: InstalledApp) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty
+    }
+
+    func quit(_ app: InstalledApp) {
+        NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).forEach { $0.terminate() }
+    }
+
+    /// Removes the app and the chosen files, the way any deletion runs, then drops the app from the list once
+    /// it is gone.
+    func uninstall(_ app: InstalledApp, files: [AppFile]) async {
+        guard deletion == nil, !files.isEmpty else { return }
+        var items = files.map { $0.deletionItem(appName: app.name) }
+        deletion = DeletionRun(total: items.count, current: items[0].path)
+        // An app installed by an installer or the App Store belongs to root. Finder moves those to the Trash
+        // after asking for an administrator's password, and so does this; the helper never touches /Applications.
+        var prior: [DeletionOutcome] = []
+        if let index = items.firstIndex(where: { $0.path == app.path }),
+           let owner = (try? FileManager.default.attributesOfItem(atPath: app.path))?[.ownerAccountID] as? NSNumber,
+           owner.uint32Value != getuid() {
+            let item = items.remove(at: index)
+            do {
+                _ = try await NSWorkspace.shared.recycle([URL(fileURLWithPath: app.path)])
+                prior.append(DeletionOutcome(item: item, error: nil))
+            } catch {
+                prior.append(DeletionOutcome(item: item, error: error.localizedDescription))
+            }
+            deletion?.done = 1
+        }
+        await runDeletion(items, prior: prior)
+        if !FileManager.default.fileExists(atPath: app.path) {
+            apps?.removeAll { $0.path == app.path }
+            appSizes[app.path] = nil
+        }
     }
 
     // MARK: History

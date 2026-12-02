@@ -1,6 +1,6 @@
 import { Hero } from '@/components/home/hero';
 import { Story } from '@/components/home/story';
-import { Cta, Faq, Features, Figures, Footer, Marquee, Tour } from '@/components/home/sections';
+import { Cta, Faq, Features, Figures, Footer, Marquee, Support, Tour } from '@/components/home/sections';
 import { faqs } from '@/lib/faqs';
 import { appName, author, downloadUrl, repoUrl, siteUrl, version } from '@/lib/shared';
 
@@ -40,6 +40,7 @@ export default function HomePage() {
       <Features />
       <Tour />
       <Faq />
+      <Support />
       <Cta />
       <Footer />
     </main>

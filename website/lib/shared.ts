@@ -3,7 +3,7 @@ import { createGetUrl } from 'fumadocs-core/source';
 // Change these when the app is renamed or the site moves.
 export const appName = 'Reclaim';
 export const tagline = 'Free, open-source Mac storage cleaner for developers';
-export const version = '1.2.0';
+export const version = '1.3.0';
 export const author = 'Md. Mostafijur Rahman';
 export const gitConfig = { user: 'kstmostofa', repo: 'reclaim', branch: 'main' };
 export const repoUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;

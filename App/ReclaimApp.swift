@@ -44,7 +44,9 @@ struct ReclaimApp: App {
                 .environment(settings)
                 .tint(settings.accentColor)
         } label: {
-            Image("MenuBarIcon")
+            MenuBarLabel()
+                .environment(model)
+                .environment(settings)
         }
         .menuBarExtraStyle(.window)
 
@@ -70,10 +72,12 @@ enum SidebarItem: Hashable {
     case overview
     case category(SuggestionCategory)
     case diskMap
+    case projects
     case largeFiles
     case duplicates
     case containers
     case simulators
+    case apps
     case system
     case history
 }
@@ -114,10 +118,12 @@ struct ContentView: View {
         }
         return switch section {
         case "diskMap": .diskMap
+        case "projects": .projects
         case "largeFiles": .largeFiles
         case "duplicates": .duplicates
         case "containers": .containers
         case "simulators": .simulators
+        case "apps": .apps
         case "system": .system
         case "history": .history
         default: .overview
@@ -135,12 +141,16 @@ struct ContentView: View {
                              emptyMessage: "No files of \(settings.largeFileThresholdMB) MB or more outside the suggestions.")
             case .diskMap:
                 DiskMapView()
+            case .projects:
+                ProjectsView()
             case .duplicates:
                 DuplicatesView()
             case .containers:
                 ContainersView()
             case .simulators:
                 SimulatorsView()
+            case .apps:
+                AppsView()
             case .system:
                 SystemView(selection: $selection)
             case .history:
@@ -182,6 +192,11 @@ struct ContentView: View {
                 .tint(settings.accentColor)
         }
         .onAppear {
+            // Opened from the menu bar at a particular screen.
+            if let section = model.requestedSection {
+                selection = section
+                model.requestedSection = nil
+            }
             // Screenshot launches pass -autoScan or -section and skip the notice.
             let scripted = UserDefaults.standard.bool(forKey: "autoScan") || UserDefaults.standard.string(forKey: "section") != nil
                 || UserDefaults.standard.string(forKey: "demoDeletion") != nil
@@ -231,12 +246,23 @@ struct ContentView: View {
                 try? await Task.sleep(for: .seconds(1))
                 model.delete(items)
             }
+            // `-demoUninstall <app path>` uninstalls that app and its files without asking, to test the uninstaller
+            // on a throwaway app.
+            if let path = UserDefaults.standard.string(forKey: "demoUninstall"), let app = model.addApp(at: path) {
+                await model.uninstall(app, files: await model.files(of: app))
+            }
             // `-checkUpdatesNow YES` runs an update check at launch and shows its sheet.
             if UserDefaults.standard.bool(forKey: "checkUpdatesNow") { model.checkForUpdates(userInitiated: true) }
             // `-openSettings YES` opens Settings at launch, for the same reason.
             if UserDefaults.standard.bool(forKey: "openSettings") { openSettings() }
         }
         .onChange(of: settings.largeFileThresholdMB) { model.recomputeLargeFiles() }
+        .onChange(of: model.requestedSection) {
+            if let section = model.requestedSection {
+                selection = section
+                model.requestedSection = nil
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshAccess()
             model.refreshRunningApps()
@@ -270,6 +296,9 @@ struct Sidebar: View {
             Section("Explore") {
                 Label("Disk Map", systemImage: "chart.bar.doc.horizontal")
                     .tag(SidebarItem.diskMap)
+                Label("Projects", systemImage: "folder.badge.gearshape")
+                    .badge(model.projects.isEmpty ? nil : Text(Format.size(model.projects.reduce(0) { $0 + $1.size })).monospacedDigit())
+                    .tag(SidebarItem.projects)
                 Label("Large Files", systemImage: SuggestionCategory.largeFiles.systemImage)
                     .badge(model.largeFiles.isEmpty ? nil : Text(Format.size(model.total(of: model.largeFiles))).monospacedDigit())
                     .tag(SidebarItem.largeFiles)
@@ -283,6 +312,8 @@ struct Sidebar: View {
                     .badge((model.simulatorItems ?? []).isEmpty ? nil
                            : Text(Format.size((model.simulatorItems ?? []).reduce(0) { $0 + $1.size })).monospacedDigit())
                     .tag(SidebarItem.simulators)
+                Label("Apps", systemImage: "square.grid.2x2")
+                    .tag(SidebarItem.apps)
                 Label("System", systemImage: "lock.shield")
                     .badge(model.helperStatus == .needsPairing ? Text("!") : nil)
                     .tag(SidebarItem.system)

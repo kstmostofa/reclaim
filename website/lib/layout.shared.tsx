@@ -17,6 +17,7 @@ export function baseOptions(): BaseLayoutProps {
       { text: 'Docs', url: '/docs', active: 'nested-url' },
       { text: 'What it finds', url: '/docs/what-it-finds' },
       { text: 'FAQ', url: '/docs/faq' },
+      { text: 'Support', url: '/#support' },
     ],
   };
 }

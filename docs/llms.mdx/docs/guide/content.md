@@ -7,7 +7,7 @@ Click **Scan** on the Overview, or press <kbd>⌘</kbd> <kbd>R</kbd>. Reclaim re
 - **Whole disk by default.** To scan only your home folder, change [Scanning › Scan](/docs/settings#scanning).
 - **Real sizes.** Reclaim counts the space files actually use. A 32 GB disk image holding 1 GB counts as 1 GB, and a file with several hard links counts once.
 - **One disk only.** External drives and other volumes are never scanned.
-- **Rescans take seconds.** After a scan, Reclaim watches for changes, and the next **Scan Again** reads only the folders that changed. Once a day, when a setting that affects suggestions changes, or after a scan was stopped, it scans everything again. **Full Scan** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>) does that whenever you like.
+- **Rescans take seconds.** After a scan, Reclaim watches for changes, and the next **Scan Again** reads only the folders that changed. It also keeps the last scan when you quit, so the first scan after opening Reclaim again only reads what changed in the meantime. Once a day, when a setting that affects suggestions changes, or after a scan was stopped, it scans everything again. **Full Scan** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>R</kbd>) does that whenever you like.
 - **Without Full Disk Access**, Desktop, Documents, Downloads, iCloud Drive and other apps' data are skipped, so macOS doesn't pause the scan to ask about each one. [Turn it on](/docs/install#give-it-full-disk-access).
 
 ## The Overview [#the-overview]

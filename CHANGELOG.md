@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0
+
+Uninstall apps with everything they leave behind, a Projects screen, a first scan in seconds, and a smarter menu bar.
+
+### New
+- **Projects:** a new screen listing every project with build output or dependencies, grouped by git repository, with when it was last changed or committed to. Show only projects untouched for 1, 3, 6 or 12 months and tick their junk in one go. From Terminal: `reclaim projects` and `reclaim clean --stale-projects <days>`.
+- **Uninstall apps:** a new Apps screen lists your apps with their size and when you last used them. Pick one, or drop an app onto the window, to see it with everything it keeps in your Library (Application Support, caches, preferences, containers, saved state, logs, web data and launch agents) and remove them together. Apps owned by root, such as App Store apps, go to the Trash after macOS asks for your password.
+- **Fast first scan:** Reclaim keeps the last scan when you quit. The next time you open it, Scan reads only the folders that changed in the meantime (on a home folder, under a second instead of 10 s). It scans everything when the saved scan is over a day old, a setting changed, Reclaim was updated, or macOS can't tell what changed.
+- **Smarter menu bar:** how free space changed over the last 7 days, the three biggest kinds of suggestion (click to open one), progress while cleaning, a warning icon when space is low, and, if you turn it on, free space next to the icon.
+- **Weekly summary**, off by default: a notification once a week with how your free space changed and what the last scan found.
+
+### Fixed
+- History now shows runs of the `reclaim` command without restarting the app.
+- Projects and items directly in the home folder show as `~`.
+
+### Updating
+- With Check for updates on, Reclaim 1.2.0 shows this version in the sidebar. Or run `brew upgrade --cask reclaim-app` if you installed it with Homebrew, `brew upgrade reclaim` for the command, or `curl -fsSL https://reclaim.mostofa.me/install.sh | sh`.
+- As before, macOS may ask you to Open Anyway again, Full Disk Access may need switching off and on, and the helper asks to be paired again.
+- The first scan after updating is a full one; from then on, scans after launch only read what changed.
+
 ## 1.2.0
 
 Rescans in seconds, a `reclaim` command for Terminal and Homebrew, a free-space chart, Simulators, and Never Suggest This.

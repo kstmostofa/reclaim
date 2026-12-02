@@ -156,6 +156,8 @@ private struct AutomationSettings: View {
         Form {
             Section {
                 Toggle("Show Reclaim in the menu bar", isOn: $settings.showMenuBar)
+                Toggle("Show free space next to the icon", isOn: $settings.menuBarShowsFreeSpace)
+                    .disabled(!settings.showMenuBar)
                 Toggle("Open at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, on in
                         loginError = LoginItem.set(on)
@@ -171,7 +173,7 @@ private struct AutomationSettings: View {
                     Text(loginError).font(.caption).foregroundStyle(.red)
                 }
             } footer: {
-                Text("The menu bar shows free space and the last scan, with Scan Now and Clean Safe Items. Scheduled scans and low-space warnings run while Reclaim is open, even with its window closed.")
+                Text("The menu bar shows free space, how it changed this week and the biggest suggestions, with Scan Now and Clean Safe Items. Its icon changes when space is low. Scheduled scans, warnings and the weekly summary run while Reclaim is open, even with its window closed.")
                     .settingsFootnote()
             }
             Section("Scheduled scans") {
@@ -197,6 +199,15 @@ private struct AutomationSettings: View {
                     LabeledContent("Warn below", value: "\(settings.lowSpaceThresholdGB) GB")
                 }
                 .disabled(!settings.lowSpaceWarning)
+            }
+            Section {
+                Toggle("Send a weekly summary", isOn: $settings.weeklySummary)
+                    .onChange(of: settings.weeklySummary) { _, on in
+                        if on { Notifier.requestPermission() }
+                    }
+            } footer: {
+                Text("Once a week, a notification with how your free space changed and what the last scan found.")
+                    .settingsFootnote()
             }
         }
         .formStyle(.grouped)

@@ -2,7 +2,7 @@ import Foundation
 import ReclaimCore
 
 /// The command's version; scripts/release.sh checks it matches the app's.
-public let reclaimVersion = "1.2.0"
+public let reclaimVersion = "1.3.0"
 
 /// Runs a parsed command, writing to standard output and error. Returns the exit status.
 public struct Runner {
@@ -33,6 +33,8 @@ public struct Runner {
                 return try await scan(args)
             case .clean(let args):
                 return try await clean(args)
+            case .projects(let args):
+                return try await projects(args)
             }
         } catch let error as UsageError {
             err("reclaim: \(error.message)")
@@ -75,7 +77,14 @@ public struct Runner {
     func clean(_ args: CleanArguments) async throws -> Int32 {
         let prefs = args.useAppSettings ? preferences() : AppPreferences()
         let (root, result) = try await runScan(path: args.path, wholeDisk: args.wholeDisk, prefs: prefs, quiet: args.json)
-        let (items, skipped) = Self.cleanable(from: result.suggestions(), args: args, hidden: prefs.hidden)
+        var candidates = result.suggestions()
+        if let days = args.staleProjectDays {
+            let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
+            let stale = ProjectGrouper.projects(from: candidates.filter { !prefs.hidden.contains($0) }, tree: result.root, home: home)
+                .filter { $0.lastActivity < cutoff }
+            candidates = stale.flatMap(\.items)
+        }
+        let (items, skipped) = Self.cleanable(from: candidates, args: args, hidden: prefs.hidden)
         let toTrash = args.moveToTrash ?? prefs.moveToTrash
 
         if items.isEmpty {
@@ -132,6 +141,39 @@ public struct Runner {
             }
         }
         return report.failures.isEmpty ? 0 : 1
+    }
+
+    // MARK: Projects
+
+    func projects(_ args: ProjectArguments) async throws -> Int32 {
+        let prefs = args.useAppSettings ? preferences() : AppPreferences()
+        let (root, result) = try await runScan(path: args.path, wholeDisk: args.wholeDisk, prefs: prefs, quiet: args.json)
+        var projects = ProjectGrouper.projects(from: result.suggestions().filter { !prefs.hidden.contains($0) },
+                                               tree: result.root, home: home)
+        if let days = args.staleDays {
+            let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
+            projects = projects.filter { $0.lastActivity < cutoff }
+        }
+        if args.json {
+            out(try JSONOutput.projects(projects))
+            return 0
+        }
+        guard !projects.isEmpty else {
+            out(args.staleDays == nil ? "No projects with build output or dependencies in \(abbreviated(root))."
+                                      : "No projects untouched for \(args.staleDays!) days in \(abbreviated(root)).")
+            return 0
+        }
+        out("\(projects.count) projects, \(Format.size(projects.reduce(0) { $0 + $1.size })):")
+        out("  \(pad("Total", 10)) \(pad("Safe", 10)) \(pad("Last activity", 16)) Project")
+        for project in projects {
+            out("  \(pad(Format.size(project.size), 10)) \(pad(Format.size(project.size(atMost: .safe)), 10)) "
+                + "\(pad(project.lastActivity.formatted(.relative(presentation: .named)), 16)) \(abbreviated(project.path))")
+        }
+        if args.staleDays == nil {
+            out("")
+            out("Clean projects nobody has touched for 6 months with reclaim clean --stale-projects 180.")
+        }
+        return 0
     }
 
     /// The suggestions `clean` deletes, and those it skips because only the helper can delete them.
@@ -306,6 +348,23 @@ enum JSONOutput {
         var freedBytes: Int64
         var removed: [String]
         var failed: [Failure]
+    }
+
+    struct ProjectEntry: Encodable {
+        var path: String
+        var name: String
+        var sizeBytes: Int64
+        var safeBytes: Int64
+        var lastChanged: Date
+        var lastCommit: Date?
+        var items: [Item]
+    }
+
+    static func projects(_ projects: [Project]) throws -> String {
+        try encode(projects.map {
+            ProjectEntry(path: $0.path, name: $0.name, sizeBytes: $0.size, safeBytes: $0.size(atMost: .safe),
+                         lastChanged: $0.lastChanged, lastCommit: $0.lastCommit, items: $0.items.map(Item.init))
+        })
     }
 
     static func scan(root: String, result: ScanResult, suggestions: [Suggestion]) throws -> String {

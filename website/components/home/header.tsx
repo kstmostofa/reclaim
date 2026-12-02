@@ -13,6 +13,7 @@ const links = [
   { label: 'Docs', href: '/docs' },
   { label: 'What it finds', href: '/docs/what-it-finds' },
   { label: 'FAQ', href: '/docs/faq' },
+  { label: 'Support', href: '/#support' },
 ];
 
 const iconButton =
@@ -62,7 +63,7 @@ export function FloatingHeader() {
               <Link
                 key={l.href}
                 href={l.href}
-                className="font-display rounded-full px-3.5 py-1.5 text-[17px] font-medium text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
+                className="font-display rounded-full px-3.5 py-1.5 text-[17px] font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
               >
                 {l.label}
               </Link>
